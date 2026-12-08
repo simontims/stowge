@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 describe("list toolbar on a narrow phone", () => {
   it("wraps, and the search box gets its own full-width row instead of being squeezed to nothing", () => {
-    const { container } = render(<ListToolbar search="" onSearchChange={() => {}} placeholder="Find" action={<button>Add Item</button>} />);
+    const { container } = render(<ListToolbar search="" onSearchChange={() => {}} placeholder="Find" action={<button>Add item</button>} />);
     expect(container.firstElementChild!.className).toContain("flex-wrap");
     const box = screen.getByLabelText("Find").parentElement!;
     expect(box.className).toContain("w-full");

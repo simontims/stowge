@@ -63,7 +63,7 @@ describe("Tags page add and edit", () => {
   it("adds a tag with name and description (no AI hint field)", async () => {
     const mock = setup();
     await screen.findByText("Cables");
-    await userEvent.click(screen.getByRole("button", { name: /Add Tag/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Add tag/ }));
     const dialog = screen.getByRole("dialog", { name: "Add tag" });
     expect(within(dialog).queryByText(/hint/i)).toBeNull();
 
@@ -79,7 +79,7 @@ describe("Tags page add and edit", () => {
   it("rejects a too-short name without calling the API", async () => {
     const mock = setup();
     await screen.findByText("Cables");
-    await userEvent.click(screen.getByRole("button", { name: /Add Tag/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Add tag/ }));
     await userEvent.type(screen.getByPlaceholderText("Cables"), "x");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByText("Tag name must be at least 2 characters.")).toBeTruthy();
@@ -95,7 +95,7 @@ describe("Tags page add and edit", () => {
       }
       return new Response("[]", { status: 200 });
     });
-    await userEvent.click(screen.getByRole("button", { name: /Add Tag/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Add tag/ }));
     await userEvent.type(screen.getByPlaceholderText("Cables"), "cables");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Tag already exists")).toBeTruthy();

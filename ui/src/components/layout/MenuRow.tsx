@@ -16,7 +16,7 @@ interface MenuRowProps {
   tourId?: string;
 }
 
-/** One plain row of the menu (All items, Recycle Bin, Settings, System). Every menu row is built here
+/** One plain row of the menu (All items, Recycle bin, Settings, System). Every menu row is built here
  *  so they cannot drift apart in size, alignment or colour. */
 export function MenuRow({ to, icon: Icon, label, active, collapsed = false, touch = false, onNavigate, tourId }: MenuRowProps) {
   return (
@@ -40,7 +40,7 @@ export function MenuRow({ to, icon: Icon, label, active, collapsed = false, touc
   );
 }
 
-/** The ITEMS label above All items, Filters and Recycle Bin: they are all views of the same inventory.
+/** The ITEMS label above All items, Filters and Recycle bin: they are all views of the same inventory.
  *  Written as "Items" and drawn in capitals, so a screen reader says a word, not a spelling. In the
  *  collapsed rail it becomes a thin rule. */
 export function ItemsSectionLabel({ collapsed = false, tourId }: { collapsed?: boolean; tourId?: string }) {

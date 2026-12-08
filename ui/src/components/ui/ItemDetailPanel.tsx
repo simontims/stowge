@@ -92,7 +92,7 @@ export function ItemDetailPanel({
             </button>
           )}
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-heading truncate">Item Details</h3>
+            <h3 className="text-base font-semibold text-heading truncate">Item details</h3>
           </div>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">

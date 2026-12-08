@@ -160,7 +160,7 @@ export function SettingsHintsPage() {
         action={
           <button type="button" onClick={openAdd} className={`${solidActionButtonClasses("brand")} px-3 py-1.5`}>
             <Plus size={14} />
-            Add Hint
+            Add hint
           </button>
         }
       />
@@ -193,7 +193,7 @@ export function SettingsHintsPage() {
             aria-label={editing ? "Edit hint" : "Add hint"}
             className="w-full max-w-xl rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-4"
           >
-            <h3 className="text-sm font-semibold text-heading">{editing ? "Edit Hint" : "Add Hint"}</h3>
+            <h3 className="text-sm font-semibold text-heading">{editing ? "Edit hint" : "Add hint"}</h3>
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-subtle">Name</span>
               <input
@@ -230,7 +230,7 @@ export function SettingsHintsPage() {
 
       <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Hint"
+        title="Delete hint"
         message={
           <>
             Delete hint <span className="font-medium text-heading">{deleteTarget?.name || ""}</span>? Anyone who had it

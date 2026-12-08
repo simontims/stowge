@@ -990,7 +990,7 @@ export function SettingsLocationsPage({ embedded, onDirtyChange, saveFnRef }: Lo
 
       {addingOpen && (
         <section className="rounded-lg border border-border bg-surface/40 p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-heading">New Location</h2>
+          <h2 className="text-sm font-semibold text-heading">New location</h2>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
@@ -1044,7 +1044,7 @@ export function SettingsLocationsPage({ embedded, onDirtyChange, saveFnRef }: Lo
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-border-strong text-secondary hover:text-heading hover:border-border-hover disabled:bg-transparent disabled:text-disabled-fg disabled:border-disabled-border disabled:cursor-not-allowed"
               >
                 <Upload size={13} />
-                {uploadingTarget === "new" ? "Uploading..." : "Upload Photo"}
+                {uploadingTarget === "new" ? "Uploading..." : "Upload photo"}
               </button>
               <input
                 ref={newPhotoInputRef}
@@ -1090,7 +1090,7 @@ export function SettingsLocationsPage({ embedded, onDirtyChange, saveFnRef }: Lo
 
       {editingLocation && (
         <section className="rounded-lg border border-border bg-surface/40 p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-heading">Edit Location</h2>
+          <h2 className="text-sm font-semibold text-heading">Edit location</h2>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
@@ -1172,8 +1172,8 @@ export function SettingsLocationsPage({ embedded, onDirtyChange, saveFnRef }: Lo
                 {uploadingTarget === "edit"
                   ? "Uploading..."
                   : editForm.photo_path || editingLocation.photo_url
-                    ? "Replace Photo"
-                    : "Upload Photo"}
+                    ? "Replace photo"
+                    : "Upload photo"}
               </button>
               <input
                 ref={editPhotoInputRef}
@@ -1262,7 +1262,7 @@ export function SettingsLocationsPage({ embedded, onDirtyChange, saveFnRef }: Lo
                   className={`${solidActionButtonClasses("positive")} px-3 py-1.5`}
                 >
                   <Plus size={14} />
-                  Add Location
+                  Add location
                 </button>
               </div>
             }
@@ -1296,7 +1296,7 @@ export function SettingsLocationsPage({ embedded, onDirtyChange, saveFnRef }: Lo
 
       <DeleteTransferModal
         open={Boolean(confirmDeleteLocation)}
-        title="Delete Location"
+        title="Delete location"
         entityKindLabel="Location"
         entityName={confirmDeleteLocation?.name || ""}
         itemCount={confirmDeleteLocation?.item_count || 0}
@@ -1319,7 +1319,7 @@ export function SettingsLocationsPage({ embedded, onDirtyChange, saveFnRef }: Lo
 
       <DeleteTransferModal
         open={Boolean(confirmDeleteSite)}
-        title="Delete Site"
+        title="Delete site"
         entityKindLabel="Site"
         entityName={confirmDeleteSite?.name || ""}
         itemCount={siteAreaCount}
@@ -1350,7 +1350,7 @@ export function SettingsLocationsPage({ embedded, onDirtyChange, saveFnRef }: Lo
 
       <DeleteTransferModal
         open={Boolean(confirmDeleteArea)}
-        title="Delete Area"
+        title="Delete area"
         entityKindLabel="Area"
         entityName={confirmDeleteArea?.name || ""}
         itemCount={areaLocationCount}

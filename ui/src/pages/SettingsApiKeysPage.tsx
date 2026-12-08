@@ -67,15 +67,15 @@ interface ApiKeySectionProps {
 }
 
 const SCOPE_OPTIONS: Array<{ key: string; label: string; description: string; availableNow: boolean }> = [
-  { key: "items.read", label: "Read Items", description: "List, search, and fetch item details", availableNow: true },
-  { key: "tags.read", label: "Read Tags", description: "Browse tags", availableNow: true },
-  { key: "locations.read", label: "Read Locations", description: "Browse location metadata", availableNow: true },
-  { key: "items.write", label: "Write Items", description: "Create and update items", availableNow: true },
-  { key: "items.delete", label: "Delete Items", description: "Delete items", availableNow: true },
-  { key: "tags.write", label: "Write Tags", description: "Create and update tags", availableNow: true },
-  { key: "tags.delete", label: "Delete Tags", description: "Delete tags", availableNow: true },
-  { key: "locations.write", label: "Write Locations", description: "Create and update locations", availableNow: true },
-  { key: "locations.delete", label: "Delete Locations", description: "Delete locations", availableNow: true },
+  { key: "items.read", label: "Read items", description: "List, search, and fetch item details", availableNow: true },
+  { key: "tags.read", label: "Read tags", description: "Browse tags", availableNow: true },
+  { key: "locations.read", label: "Read locations", description: "Browse location metadata", availableNow: true },
+  { key: "items.write", label: "Write items", description: "Create and update items", availableNow: true },
+  { key: "items.delete", label: "Delete items", description: "Delete items", availableNow: true },
+  { key: "tags.write", label: "Write tags", description: "Create and update tags", availableNow: true },
+  { key: "tags.delete", label: "Delete tags", description: "Delete tags", availableNow: true },
+  { key: "locations.write", label: "Write locations", description: "Create and update locations", availableNow: true },
+  { key: "locations.delete", label: "Delete locations", description: "Delete locations", availableNow: true },
 ];
 
 const READ_SCOPE_KEYS = ["items.read", "tags.read", "locations.read"];
@@ -113,14 +113,14 @@ function statusLabel(row: ApiKeyRecord): string {
   const expires = Date.parse(row.expires_at);
   if (Number.isNaN(expires)) return "Active";
   const days = (expires - Date.now()) / (1000 * 60 * 60 * 24);
-  if (days <= 7) return "Expiring Soon";
+  if (days <= 7) return "Expiring soon";
   return "Active";
 }
 
 function statusClasses(label: string): string {
   if (label === "Revoked") return "border-danger-500/40 bg-danger-950/30 text-danger-300";
   if (label === "Expired") return "border-warning-500/40 bg-warning-950/30 text-warning-300";
-  if (label === "Expiring Soon") return "border-warning-400/40 bg-warning-950/20 text-warning-200";
+  if (label === "Expiring soon") return "border-warning-400/40 bg-warning-950/20 text-warning-200";
   return "border-success-500/40 bg-success-950/30 text-success-300";
 }
 
@@ -399,13 +399,13 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
       },
       {
         key: "created_by_email",
-        header: "Created By",
+        header: "Created by",
         sortable: true,
         render: (row) => <span className="text-muted">{row.created_by_email || "unknown"}</span>,
       },
       {
         key: "last_used_at",
-        header: "Last Used",
+        header: "Last used",
         sortable: true,
         render: (row) => <span className="text-muted">{formatDate(row.last_used_at)}</span>,
       },
@@ -592,7 +592,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
     <div className="space-y-5">
       {!embedded && (
         <PageHeader
-          title="System / API Keys"
+          title="System / API keys"
           description="Manage API keys for integrations and automation"
         />
       )}
@@ -621,7 +621,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
               className={`${solidActionButtonClasses("positive")} px-3 py-1.5`}
             >
               <Copy size={14} />
-              {copyConfirmed ? "Copied" : "Copy Key"}
+              {copyConfirmed ? "Copied" : "Copy key"}
             </button>
           </div>
         </section>
@@ -629,7 +629,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
 
       {addingOpen && (
         <section className="rounded-lg border border-border bg-surface/40 p-4 space-y-4">
-          <h2 className="text-sm font-semibold text-heading">Create API Key</h2>
+          <h2 className="text-sm font-semibold text-heading">Create API key</h2>
 
           <div className="grid gap-3">
             <label className="block">
@@ -638,13 +638,13 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
                 value={createForm.name}
                 onChange={(e) => setCreateForm((current) => ({ ...current, name: e.target.value }))}
                 className="mt-1 w-full bg-canvas border border-border-strong rounded-md px-3 py-2 text-sm text-body outline-none focus:border-border-focus"
-                placeholder="Key Name"
+                placeholder="Key name"
               />
             </label>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-xs uppercase tracking-wide text-subtle">Key Type</span>
+                <span className="text-xs uppercase tracking-wide text-subtle">Key type</span>
                 <select
                   value={createForm.keyType}
                   onChange={(e) => {
@@ -675,7 +675,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
 
             {createForm.keyType === "user" && (
               <label className="block">
-                <span className="text-xs uppercase tracking-wide text-subtle">Owner User</span>
+                <span className="text-xs uppercase tracking-wide text-subtle">Owner user</span>
                 <select
                   value={createForm.userId}
                   onChange={(e) => setCreateForm((current) => ({ ...current, userId: e.target.value }))}
@@ -744,7 +744,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
               className={`${solidActionButtonClasses("positive")} px-3 py-1.5`}
             >
               <Save size={14} />
-              {creating ? "Creating..." : "Create Key"}
+              {creating ? "Creating..." : "Create key"}
             </button>
             <button
               onClick={closeCreateForm}
@@ -770,7 +770,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
               className={`${solidActionButtonClasses("positive")} px-3 py-1.5`}
             >
               <Plus size={14} />
-              Add Key
+              Add key
             </button>
             <a
               href={EXTERNAL_API_DOCS_PATH}
@@ -778,7 +778,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
               rel="noreferrer"
               className="ml-auto inline-flex items-center gap-1.5 text-sm text-muted hover:text-heading hover:underline underline-offset-2"
             >
-              API Docs
+              API docs
               <ExternalLink size={13} />
             </a>
           </div>
@@ -897,7 +897,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
             className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-heading">Revoke API Key</h3>
+              <h3 className="text-sm font-semibold text-heading">Revoke API key</h3>
               <button
                 onClick={revokeModal.close}
                 className="inline-flex items-center justify-center p-1.5 rounded-md border border-border-strong text-muted hover:text-heading hover:border-border-hover"
@@ -926,7 +926,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-danger-500/70 text-danger-300 bg-danger-950/30 hover:text-danger-200 hover:bg-danger-900/30 disabled:bg-transparent disabled:text-disabled-fg disabled:cursor-not-allowed disabled:border-disabled-border"
               >
                 <Trash2 size={13} />
-                {revokingId === revokeModal.target.id ? "Revoking..." : "Confirm Revoke"}
+                {revokingId === revokeModal.target.id ? "Revoking..." : "Confirm revoke"}
               </button>
             </div>
           </div>
@@ -941,7 +941,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
             className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-heading">Delete Revoked API Key</h3>
+              <h3 className="text-sm font-semibold text-heading">Delete Revoked API key</h3>
               <button
                 onClick={deleteModal.close}
                 className="inline-flex items-center justify-center p-1.5 rounded-md border border-border-strong text-muted hover:text-heading hover:border-border-hover"
@@ -970,7 +970,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-danger-500/70 text-danger-300 bg-danger-950/30 hover:text-danger-200 hover:bg-danger-900/30 disabled:bg-transparent disabled:text-disabled-fg disabled:cursor-not-allowed disabled:border-disabled-border"
               >
                 <Trash2 size={13} />
-                {deletingId === deleteModal.target.id ? "Deleting..." : "Confirm Delete"}
+                {deletingId === deleteModal.target.id ? "Deleting..." : "Confirm delete"}
               </button>
             </div>
           </div>
@@ -985,7 +985,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
             className="w-full max-w-lg rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-heading">Edit API Key</h3>
+              <h3 className="text-sm font-semibold text-heading">Edit API key</h3>
               <button
                 onClick={editKeyModal.close}
                 className="inline-flex items-center justify-center p-1.5 rounded-md border border-border-strong text-muted hover:text-heading hover:border-border-hover"
@@ -1069,7 +1069,7 @@ export function SettingsApiKeysPage({ embedded, onDirtyChange, saveFnRef }: ApiK
                 className={`${solidActionButtonClasses("positive")} px-2.5 py-1.5`}
               >
                 <Save size={13} />
-                {savingEditId === editKeyModal.target.id ? "Saving..." : "Save Changes"}
+                {savingEditId === editKeyModal.target.id ? "Saving..." : "Save changes"}
               </button>
             </div>
           </div>

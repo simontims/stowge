@@ -31,11 +31,11 @@ function setup(deleted: unknown[] = DELETED) {
   return mock;
 }
 
-describe("Recycle Bin page", () => {
+describe("Recycle bin page", () => {
   it("lists deleted items from every tag and location in one place", async () => {
     setup();
     for (const name of ["Old drill", "USB lead", "Untagged thing"]) expect(await screen.findByText(name)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Recycle Bin" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recycle bin" })).toBeTruthy();
   });
 
   it("searches by name, tag and location", async () => {
@@ -58,7 +58,7 @@ describe("Recycle Bin page", () => {
     await screen.findByText("Old drill");
     await userEvent.click(screen.getByRole("button", { name: "Empty" }));
     expect(mock.find("POST", "/api/items/deleted/purge")).toHaveLength(0);
-    await userEvent.click(screen.getByRole("button", { name: "Permanently Delete" }));
+    await userEvent.click(screen.getByRole("button", { name: "Permanently delete" }));
     await waitFor(() => expect(mock.find("POST", "/api/items/deleted/purge")).toHaveLength(1));
   });
 
@@ -69,21 +69,21 @@ describe("Recycle Bin page", () => {
   });
 });
 
-describe("Recycle Bin entry points", () => {
+describe("Recycle bin entry points", () => {
   it("is a menu entry between Filters and Settings, in the sidebar, the drawer and the palette list", async () => {
     const labels = navItems.map((i) => i.label);
-    expect(labels.indexOf("Recycle Bin")).toBeGreaterThanOrEqual(0);
-    expect(labels.indexOf("Recycle Bin")).toBeLessThan(labels.indexOf("Settings"));
-    expect(navItems.find((i) => i.label === "Recycle Bin")?.route).toBe("/recycle-bin");
+    expect(labels.indexOf("Recycle bin")).toBeGreaterThanOrEqual(0);
+    expect(labels.indexOf("Recycle bin")).toBeLessThan(labels.indexOf("Settings"));
+    expect(navItems.find((i) => i.label === "Recycle bin")?.route).toBe("/recycle-bin");
 
     const user = makeUser();
     mockApi({ "GET /api/tags": [], "GET /api/me": user });
     renderWithUser(<Sidebar collapsed={false} onToggleCollapse={() => {}} />, user, ["/items"]);
-    const link = (await screen.findAllByRole("link", { name: /Recycle Bin/ }))[0];
+    const link = (await screen.findAllByRole("link", { name: /Recycle bin/ }))[0];
     expect(link.getAttribute("href")).toBe("/recycle-bin");
     cleanup();
     renderWithUser(<MobileNavDrawer open onClose={() => {}} />, user, ["/items"]);
-    expect((await screen.findAllByRole("link", { name: /Recycle Bin/ }))[0].getAttribute("href")).toBe("/recycle-bin");
+    expect((await screen.findAllByRole("link", { name: /Recycle bin/ }))[0].getAttribute("href")).toBe("/recycle-bin");
   });
 
   it("is no longer a button on the Tags tab", async () => {
@@ -91,6 +91,6 @@ describe("Recycle Bin entry points", () => {
     mockApi({ "GET /api/tags": [makeTag("t1", "Cables")], "GET /api/me": user });
     renderWithUser(<TagsPage />, user, ["/tags"]);
     await screen.findByText("Cables");
-    expect(screen.queryByText(/Recycle Bin/)).toBeNull();
+    expect(screen.queryByText(/Recycle bin/)).toBeNull();
   });
 });

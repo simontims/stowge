@@ -21,7 +21,7 @@ const TABS: Array<{ id: Tab; label: string; description: string }> = [
   { id: "ai",          label: "AI",          description: "Configure LLM providers and models" },
   { id: "images",      label: "Images",      description: "Image storage quality and format" },
   { id: "users",       label: "Users",       description: "Manage user accounts and access" },
-  { id: "api_keys",    label: "API Keys",    description: "Manage integration keys and permissions" },
+  { id: "api_keys",    label: "API keys",    description: "Manage integration keys and permissions" },
   { id: "tools",       label: "Tools",       description: "Import and export utilities" },
 ];
 

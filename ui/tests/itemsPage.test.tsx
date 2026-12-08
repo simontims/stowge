@@ -140,10 +140,10 @@ describe("Items page Tag filter", () => {
     expect(mock.find("PATCH", "/api/me")[1].body).toEqual({ last_open_tag: null });
   });
 
-  it("Add Item from a tagged list carries the tag name to the Add page", async () => {
+  it("Add item from a tagged list carries the tag name to the Add page", async () => {
     setup("/items?tag=Cables");
     await screen.findByText("USB lead");
-    await userEvent.click(screen.getByRole("button", { name: /Add Item/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Add item/ }));
     expect(screen.getByTestId("where").textContent).toBe("/add?tag=Cables");
   });
 });
@@ -152,7 +152,7 @@ describe("Item detail panel", () => {
   it("shows the item's tags as read-only chips, with no collection or tag select", async () => {
     setup();
     await userEvent.click(await screen.findByText("USB lead"));
-    await screen.findByText("Item Details");
+    await screen.findByText("Item details");
     const label = await screen.findByText("Tags", { selector: "span.uppercase" });
     const block = label.parentElement as HTMLElement;
     await waitFor(() => expect(within(block).getAllByTestId("tag-chip").map((c) => c.textContent)).toEqual(["Cables", "Tools"]));
@@ -259,6 +259,16 @@ describe("page title for a pinned filter", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Tools" })).toBeTruthy();
     cleanup();
     setupTitle("/items?q=usb");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Items"));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All items"));
+  });
+});
+
+describe("Items page title", () => {
+  it("is 'All items' when no filter or tag is chosen, and the tag's name when one is", async () => {
+    setup("/items");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("All items"));
+    cleanup();
+    setup("/items?tag=Cables");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Cables"));
   });
 });

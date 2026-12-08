@@ -33,7 +33,7 @@ export function buildTagsAndHintsSteps(converted: number, hasPinnedFilter: boole
       title: "Your pinned filters",
       content: (
         <p className="text-sm leading-6">
-          Your old collections are pinned filters under <strong>Filters</strong>, in the order you had them. <strong>Add Item</strong> and <strong>All items</strong> now sit above them.
+          Your old collections are pinned filters under <strong>Filters</strong>, in the order you had them. <strong>Add item</strong> and <strong>All items</strong> now sit above them.
         </p>
       ),
     },

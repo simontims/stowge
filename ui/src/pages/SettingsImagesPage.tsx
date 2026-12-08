@@ -142,14 +142,14 @@ export function SettingsImagesPage({ embedded, onDirtyChange, saveFnRef }: Image
 
   return (
     <div className="space-y-5">
-      {!embedded && <PageHeader title="Image Settings" />}
+      {!embedded && <PageHeader title="Image settings" />}
 
       <StatusMessage error={error} notice={notice} />
 
-      {/* ── Image Storage Settings ── */}
+      {/* ── Image storage Settings ── */}
       <section className="rounded-lg border border-border bg-surface/40 p-4 space-y-6">
         <div>
-          <h2 className="text-sm font-semibold text-heading">Image Storage</h2>
+          <h2 className="text-sm font-semibold text-heading">Image storage</h2>
           <p className="mt-1 text-xs text-subtle">
             Controls how images are encoded and stored when uploaded. Changes apply to future uploads only.
           </p>

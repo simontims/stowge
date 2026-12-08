@@ -184,7 +184,7 @@ function DiffPanel({ current, candidates, selectedIdx, onSelectIdx, onAccept, on
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Brain size={15} className="text-warning-400" />
-          <span className="text-sm font-semibold text-warning-300">AI Suggestions</span>
+          <span className="text-sm font-semibold text-warning-300">AI suggestions</span>
         </div>
         <button
           onClick={onDismiss}
@@ -890,7 +890,7 @@ export function EditPage() {
         >
           <ArrowLeft size={14} />
         </button>
-        <h1 className="text-base font-semibold text-heading truncate flex-1">Edit Item</h1>
+        <h1 className="text-base font-semibold text-heading truncate flex-1">Edit item</h1>
         <button
           onClick={() => void handleDelete()}
           disabled={deleting}
@@ -1269,7 +1269,7 @@ export function EditPage() {
             aria-modal="true"
             className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-3"
           >
-            <h3 className="text-sm font-semibold text-heading">Unsaved Changes</h3>
+            <h3 className="text-sm font-semibold text-heading">Unsaved changes</h3>
             <p className="text-sm text-secondary">
               You have unsaved changes. Save before leaving this page?
             </p>

@@ -16,7 +16,7 @@ export interface NavItem {
 }
 
 export const navItems: NavItem[] = [
-  { label: "Recycle Bin", route: "/recycle-bin", icon: Trash2, group: "items" },
+  { label: "Recycle bin", route: "/recycle-bin", icon: Trash2, group: "items" },
   { label: "Settings", route: "/settings", icon: SlidersHorizontal, group: "app" },
   { label: "System", route: "/system", icon: Settings, requiresAdmin: true, group: "app" },
 ];

@@ -51,7 +51,7 @@ function dragWithY(type: "dragOver" | "drop", el: Element, dt: unknown, clientY:
   fireEvent(el, event);
 }
 
-describe("Add Item and All items", () => {
+describe("Add item and All items", () => {
   const EMPTY = [makeFilter("f3", "Hidden", { pinned: false })];
 
   it("shows both above the Filters heading on a blank install, in the sidebar and the drawer", async () => {
@@ -61,7 +61,7 @@ describe("Add Item and All items", () => {
     ]) {
       const { user } = api(EMPTY);
       renderWithUser(ui, user, ["/settings"]);
-      const add = screen.getByRole("link", { name: "Add Item" });
+      const add = screen.getByRole("link", { name: "Add item" });
       const all = screen.getByRole("link", { name: "All items" });
       expect(add.getAttribute("href")).toBe("/add");
       expect(all.getAttribute("href")).toBe("/items");
@@ -75,14 +75,14 @@ describe("Add Item and All items", () => {
   it("shows them to a non-admin too", () => {
     const { user } = api(EMPTY);
     renderWithUser(<Sidebar collapsed={false} onToggleCollapse={() => {}} />, { ...user, role: "user" } as never, ["/settings"]);
-    expect(screen.getByRole("link", { name: "Add Item" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add item" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "All items" })).toBeTruthy();
   });
 
   it("is outlined, not a solid button, and sits outside the scrolling area", () => {
     const { user } = api(EMPTY);
     renderWithUser(<Sidebar collapsed={false} onToggleCollapse={() => {}} />, user, ["/settings"]);
-    const add = screen.getByRole("link", { name: "Add Item" });
+    const add = screen.getByRole("link", { name: "Add item" });
     expect(add.className).toContain("border-success-500/70");
     expect(add.className).not.toContain("bg-success-600");
     expect(add.className).toContain("w-full"); // spans the menu like the rows, not just its label
@@ -113,8 +113,8 @@ describe("Add Item and All items", () => {
   it("collapsed rail: icon-only with names and titles; the label text is gone", () => {
     const { user } = api(EMPTY);
     renderWithUser(<Sidebar collapsed onToggleCollapse={() => {}} />, user, ["/items"]);
-    const add = screen.getByRole("link", { name: "Add Item" });
-    expect(add.getAttribute("title")).toBe("Add Item");
+    const add = screen.getByRole("link", { name: "Add item" });
+    expect(add.getAttribute("title")).toBe("Add item");
     expect(add.textContent).toBe("");
     expect((add.parentElement as HTMLElement).className).toContain("justify-center"); // centred in the 64px rail
     const all = screen.getByRole("link", { name: "All items" });
@@ -126,7 +126,7 @@ describe("Add Item and All items", () => {
     const { user } = api();
     renderWithUser(<MobileNavDrawer open onClose={() => {}} />, user, ["/settings"]);
     await screen.findByRole("link", { name: "Cables" });
-    for (const name of ["Add Item", "All items", "Cables", "Settings"]) {
+    for (const name of ["Add item", "All items", "Cables", "Settings"]) {
       expect(screen.getByRole("link", { name }).className).toContain("min-h-11");
     }
     expect((screen.getByText("Filters").closest("h2") as HTMLElement).className).toContain("min-h-11");
@@ -135,12 +135,12 @@ describe("Add Item and All items", () => {
     expect((await screen.findByRole("link", { name: "No filters yet. Add one in Settings." })).className).toContain("min-h-11");
   });
 
-  it("the drawer closes when All items, Add Item or the logo is chosen, even if the URL does not change", () => {
+  it("the drawer closes when All items, Add item or the logo is chosen, even if the URL does not change", () => {
     const onClose = vi.fn();
     const { user } = api(EMPTY);
     renderWithUser(<MobileNavDrawer open onClose={onClose} />, user, ["/items"]);
     onClose.mockClear(); // the route-change effect fires once on mount
-    for (const name of ["All items", "Add Item", "Stowge, all items"]) {
+    for (const name of ["All items", "Add item", "Stowge, all items"]) {
       fireEvent.click(screen.getByRole("link", { name }));
     }
     expect(onClose.mock.calls.length).toBeGreaterThanOrEqual(3);
@@ -152,7 +152,7 @@ describe("Add Item and All items", () => {
     expect((container.querySelector("[role='dialog']") as HTMLElement).hasAttribute("inert")).toBe(true);
   });
 
-  it("Add Item is current on /add, /items/new and /parts/new, with a visible tint; All items is current on /parts", () => {
+  it("Add item is current on /add, /items/new and /parts/new, with a visible tint; All items is current on /parts", () => {
     for (const [url, add, all] of [
       ["/add", true, false],
       ["/items/new", true, false],
@@ -163,7 +163,7 @@ describe("Add Item and All items", () => {
     ] as const) {
       const { user } = api(EMPTY);
       renderWithUser(<Sidebar collapsed={false} onToggleCollapse={() => {}} />, user, [url]);
-      const a = screen.getByRole("link", { name: "Add Item" });
+      const a = screen.getByRole("link", { name: "Add item" });
       expect(a.getAttribute("aria-current") === "page").toBe(add);
       expect(a.className.includes("!bg-success-900/50")).toBe(add);
       expect(screen.getByRole("link", { name: "All items" }).getAttribute("aria-current") === "page").toBe(all);
@@ -200,7 +200,7 @@ describe("Add Item and All items", () => {
 
 describe("menu entries", () => {
   it("has no Tags or Collections entry: tags are managed in Settings", () => {
-    expect(navItems.map((i) => i.label)).toEqual(["Recycle Bin", "Settings", "System"]);
+    expect(navItems.map((i) => i.label)).toEqual(["Recycle bin", "Settings", "System"]);
   });
 });
 

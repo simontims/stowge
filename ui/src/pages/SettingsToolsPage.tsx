@@ -339,7 +339,7 @@ export function SettingsToolsPage({ embedded, onDirtyChange: _onDirtyChange, sav
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">CSV File</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">CSV file</label>
             <input
               ref={fileInputRef}
               type="file"
@@ -357,7 +357,7 @@ export function SettingsToolsPage({ embedded, onDirtyChange: _onDirtyChange, sav
               className={`${outlinedActionButtonClasses("neutral")} px-3 py-1.5 text-sm font-medium gap-1.5`}
             >
               <Upload className="h-4 w-4" />
-              {previewing ? "Analyzing…" : "Preview Import"}
+              {previewing ? "Analyzing…" : "Preview import"}
             </button>
           )}
 

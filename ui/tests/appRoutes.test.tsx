@@ -37,7 +37,7 @@ describe("routes", () => {
     window.history.pushState(null, "", path);
     render(<App />);
     await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/settings?tab=tags"));
-    expect(await screen.findByRole("button", { name: /Add Tag/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Add tag/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Tags" }).getAttribute("aria-selected")).toBe("true");
   });
 

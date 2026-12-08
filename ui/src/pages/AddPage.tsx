@@ -226,7 +226,7 @@ export function AddPage() {
       const defaultId = aiSettings.default_llm_id || options.find((o) => o.is_default)?.id || options[0]?.id || "";
       setSelectedLlmId(defaultId);
 
-      // A tag asked for in the URL (Add Item from a tagged list) wins over the saved tags.
+      // A tag asked for in the URL (Add item from a tagged list) wins over the saved tags.
       const requestedTag = requestedTagName
         ? tagData.find((tag) => tag.name.trim().toLowerCase() === requestedTagName)
         : undefined;

@@ -25,7 +25,7 @@ const NOTE: WhatsNewNote = {
   severity: "interrupt",
   version: "0.12.1",
   title: "Your items menu has a new layout",
-  summary: "All items, your Filters and the Recycle Bin now sit together under ITEMS.",
+  summary: "All items, your Filters and the Recycle bin now sit together under ITEMS.",
   date: "2026-11-21",
   supersedes: [],
 };
@@ -66,7 +66,7 @@ describe("items menu tour", () => {
     ]);
     expect(steps[0].placement).toBe("center");
     expect(steps.every((s) => s.skipBeacon)).toBe(true);
-    expect(text(steps[1])).toContain("Recycle Bin");
+    expect(text(steps[1])).toContain("Recycle bin");
     expect(text(steps[2])).toContain("bottom of the menu");
     expect(text(steps[3])).toContain("icons");
   });
@@ -91,13 +91,13 @@ describe("items menu tour", () => {
     const user = makeUser({ role: "admin" });
     mockApi({ "GET /api/tags": [], "GET /api/me": user });
     const { container } = renderWithUser(<Sidebar collapsed onToggleCollapse={() => {}} />, user, ["/items"]);
-    await screen.findByRole("link", { name: "Add Item" });
+    await screen.findByRole("link", { name: "Add item" });
     expect(container.querySelectorAll("[data-tour='menu-items']")).toHaveLength(1);
   });
 
   it("the welcome tour describes the grouped menu", () => {
     const filters = buildWelcomeSteps(true).find((s) => s.title === "Filters") as Step;
     expect(text(filters)).toContain("ITEMS");
-    expect(text(filters)).toContain("Recycle Bin");
+    expect(text(filters)).toContain("Recycle bin");
   });
 });

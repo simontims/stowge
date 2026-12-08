@@ -578,7 +578,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
   });
 
   const modalOpen = addingOpen || Boolean(editingId);
-  const modalTitle = editingId ? "Edit Filter" : "Add Filter";
+  const modalTitle = editingId ? "Edit filter" : "Add filter";
 
   return (
     <div className="space-y-5">
@@ -603,7 +603,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
             className={`${solidActionButtonClasses("brand")} px-3 py-1.5`}
           >
             <Plus size={14} />
-            Add Filter
+            Add filter
           </button>
         }
       />
@@ -665,7 +665,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
               </label>
 
               <label className="block">
-                <span className="text-xs uppercase tracking-wide text-subtle">Search Query</span>
+                <span className="text-xs uppercase tracking-wide text-subtle">Search query</span>
                 <input
                   value={form.query}
                   onChange={(event) => updateForm("query", event.target.value)}
@@ -807,7 +807,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
 
               <div className="grid gap-3">
                 <label className="block">
-                  <span className="text-xs uppercase tracking-wide text-subtle">Quantity Filter</span>
+                  <span className="text-xs uppercase tracking-wide text-subtle">Quantity filter</span>
                   <select
                     value={form.quantityMode}
                     onChange={(event) => updateForm("quantityMode", event.target.value as ShortcutFormState["quantityMode"])}
@@ -823,7 +823,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
 
                 {form.quantityMode === "exact" && (
                   <label className="block">
-                    <span className="text-xs uppercase tracking-wide text-subtle">Exact Quantity</span>
+                    <span className="text-xs uppercase tracking-wide text-subtle">Exact quantity</span>
                     <input
                       type="number"
                       min={0}
@@ -838,7 +838,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
 
                 {form.quantityMode === "min" && (
                   <label className="block">
-                    <span className="text-xs uppercase tracking-wide text-subtle">Minimum Quantity</span>
+                    <span className="text-xs uppercase tracking-wide text-subtle">Minimum quantity</span>
                     <input
                       type="number"
                       min={0}
@@ -853,7 +853,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
 
                 {form.quantityMode === "max" && (
                   <label className="block">
-                    <span className="text-xs uppercase tracking-wide text-subtle">Maximum Quantity</span>
+                    <span className="text-xs uppercase tracking-wide text-subtle">Maximum quantity</span>
                     <input
                       type="number"
                       min={0}
@@ -923,7 +923,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
                 className={`${solidActionButtonClasses("positive")} px-2.5 py-1.5`}
               >
                 <Save size={13} />
-                {modalSaving ? "Saving..." : "Save Filter"}
+                {modalSaving ? "Saving..." : "Save filter"}
               </button>
             </div>
           </div>
@@ -932,7 +932,7 @@ export function SettingsShortcutsPage({ embedded = false }: { embedded?: boolean
 
       <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Filter"
+        title="Delete filter"
         message={
           <>
             Delete shortcut filter <span className="font-medium text-heading">{deleteTarget?.name || ""}</span>?

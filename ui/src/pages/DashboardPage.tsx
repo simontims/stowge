@@ -1658,7 +1658,7 @@ export function DashboardPage({ embedded = false }: DashboardPageProps) {
                     onClick={() => void startBackup()}
                     className="inline-flex items-center px-3 py-1.5 rounded-md border border-border-strong text-body text-xs"
                   >
-                    Backup Now
+                    Backup now
                   </button>
                 </div>
               </>

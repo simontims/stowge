@@ -13,7 +13,7 @@ export function ConnectionLostOverlay() {
       <div className="connection-lost-spinner h-14 w-14 rounded-full border-4 border-border-strong border-t-info-400 animate-spin" />
 
       <div className="text-center">
-        <h2 className="text-base font-bold text-heading">Connection Lost</h2>
+        <h2 className="text-base font-bold text-heading">Connection lost</h2>
         <p className="mt-2 text-sm text-muted">Attempting to reconnect to the server...</p>
       </div>
     </div>

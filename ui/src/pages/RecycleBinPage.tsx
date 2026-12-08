@@ -99,7 +99,7 @@ export function RecycleBinPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Recycle Bin" description="Deleted items from every tag and location. Restore one, or empty the bin to delete them for good." />
+      <PageHeader title="Recycle bin" description="Deleted items from every tag and location. Restore one, or empty the bin to delete them for good." />
 
       <StatusMessage error={error} notice="" />
 
@@ -139,9 +139,9 @@ export function RecycleBinPage() {
 
       <DeleteConfirmDialog
         open={emptyOpen}
-        title="Empty Recycle Bin"
+        title="Empty recycle bin"
         message={`Permanently delete ${items.length} ${items.length === 1 ? "item" : "items"} in the recycle bin?`}
-        confirmLabel="Permanently Delete"
+        confirmLabel="Permanently delete"
         deleting={emptying}
         onCancel={() => setEmptyOpen(false)}
         onConfirm={() => void emptyBin()}

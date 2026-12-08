@@ -18,7 +18,7 @@ interface MenuPrimaryLinksProps {
   itemsTourId?: string;
 }
 
-/** The links that sit above the Filters list and never scroll away: Add Item (an action, so it is
+/** The links that sit above the Filters list and never scroll away: Add item (an action, so it is
  *  drawn as an outlined button), the ITEMS section label, and All items (a destination, so it is drawn
  *  as a normal menu row).
  *  Without them a user with no pinned filters had no way from the menu to the item list or to Add. */
@@ -40,8 +40,8 @@ export function MenuPrimaryLinks({ filters, tags, collapsed = false, touch = fal
       <div className={clsx(collapsed ? "flex justify-center" : "px-2")}>
         <Link
           to="/add"
-          title={collapsed ? "Add Item" : undefined}
-          aria-label={collapsed ? "Add Item" : undefined}
+          title={collapsed ? "Add item" : undefined}
+          aria-label={collapsed ? "Add item" : undefined}
           aria-current={addActive ? "page" : undefined}
           onClick={onNavigate}
           className={clsx(
@@ -52,7 +52,7 @@ export function MenuPrimaryLinks({ filters, tags, collapsed = false, touch = fal
           )}
         >
           <Plus size={16} className="shrink-0" aria-hidden="true" />
-          {!collapsed && <span>Add Item</span>}
+          {!collapsed && <span>Add item</span>}
         </Link>
       </div>
 

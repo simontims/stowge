@@ -19,7 +19,7 @@ async function previewWith(extra: Record<string, unknown>) {
   const { container } = renderWithUser(<SettingsToolsPage />, makeUser());
   const input = container.querySelector("input[type=file]") as HTMLInputElement;
   await userEvent.upload(input, new File(["name\nx"], "items.csv", { type: "text/csv" }));
-  await userEvent.click(await screen.findByRole("button", { name: /Preview Import/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /Preview import/ }));
   return (await screen.findByRole("button", { name: /Import 2 Items/ })) as HTMLButtonElement;
 }
 

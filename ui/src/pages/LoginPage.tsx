@@ -172,7 +172,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             {mode === "setup" && (
               <label className="block">
                 <span className="block text-xs text-subtle mb-1">
-                  Confirm Password
+                  Confirm password
                 </span>
                 <input
                   type="password"
@@ -193,7 +193,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               className={`${solidActionButtonClasses("brand")} w-full mt-1 justify-center py-2`}
             >
               {loading && <Loader2 size={14} className="animate-spin" />}
-              {mode === "setup" ? "Create Account" : "Sign In"}
+              {mode === "setup" ? "Create account" : "Sign in"}
             </button>
           </form>
         </div>

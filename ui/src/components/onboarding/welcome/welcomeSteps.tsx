@@ -19,7 +19,7 @@ export function buildWelcomeSteps(isAdmin: boolean): Step[] {
       title: "Add items fast",
       content: (
         <p className="text-sm leading-6">
-          Choose <strong>Add Item</strong> at the top of the menu and start with a photo. If an AI provider is set up,
+          Choose <strong>Add item</strong> at the top of the menu and start with a photo. If an AI provider is set up,
           Stowge suggests a name and description; otherwise fill the details in yourself. The Add screen also has
           an <strong>AI hint</strong> picker, so you can tell the AI what kind of thing you are adding.
         </p>
@@ -32,7 +32,7 @@ export function buildWelcomeSteps(isAdmin: boolean): Step[] {
       title: "Filters",
       content: (
         <p className="text-sm leading-6">
-          Under <strong>ITEMS</strong>, with <strong>All items</strong> and the <strong>Recycle Bin</strong>, sit the
+          Under <strong>ITEMS</strong>, with <strong>All items</strong> and the <strong>Recycle bin</strong>, sit the
           filters you pin, one click from any page. Drag them to put the ones you use most at the top.
         </p>
       ),

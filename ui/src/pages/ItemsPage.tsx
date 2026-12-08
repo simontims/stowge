@@ -971,7 +971,7 @@ export function ItemsPage() {
   return (
     <div className="space-y-5 h-full flex flex-col">
       <PageHeader
-        title={activeFilterName || tagLabel || "Items"}
+        title={activeFilterName || tagLabel || "All items"}
       />
 
       <TablePaneLayout
@@ -1032,7 +1032,7 @@ export function ItemsPage() {
                         className={`${solidActionButtonClasses("positive")} px-3 py-1.5`}
                       >
                         <Plus size={14} />
-                        Add Item
+                        Add item
                       </button>
                     </>
                   }
@@ -1166,7 +1166,7 @@ export function ItemsPage() {
             aria-modal="true"
             className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-3"
           >
-            <h3 className="text-sm font-semibold text-heading">Unsaved Changes</h3>
+            <h3 className="text-sm font-semibold text-heading">Unsaved changes</h3>
             <p className="text-sm text-secondary">
               You have unsaved changes. Do you want to save before leaving this item?
             </p>

@@ -805,7 +805,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
       {!embedded && (
         <PageHeader
           title="System / AI"
-          description="Configure one or more LLMs for Add Item and set the default model"
+          description="Configure one or more LLMs for Add item and set the default model"
         />
       )}
 
@@ -825,7 +825,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
             </label>
 
             <label className="block">
-              <span className="text-xs uppercase tracking-wide text-subtle">Display Name</span>
+              <span className="text-xs uppercase tracking-wide text-subtle">Display name</span>
               <input
                 value={form.name}
                 onChange={(e) => setForm((v) => ({ ...v, name: e.target.value }))}
@@ -865,7 +865,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
             </label>
 
             <label className="block sm:col-span-2">
-              <span className="text-xs uppercase tracking-wide text-subtle">API Base</span>
+              <span className="text-xs uppercase tracking-wide text-subtle">API base</span>
               <input
                 value={form.api_base}
                 onChange={(e) => {
@@ -878,7 +878,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
             </label>
 
             <label className="block sm:col-span-2">
-              <span className="text-xs uppercase tracking-wide text-subtle">API Key</span>
+              <span className="text-xs uppercase tracking-wide text-subtle">API key</span>
               <input
                 type="password"
                 value={form.api_key}
@@ -1054,7 +1054,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
               className={`${solidActionButtonClasses("positive")} px-3 py-1.5`}
             >
               <Plus size={14} />
-              Add Model
+              Add model
             </button>
           }
         />
@@ -1123,7 +1123,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
                 )}
               </div>
               <div className="min-w-0">
-                <div className="text-xs uppercase tracking-wider text-subtle">Edit Provider</div>
+                <div className="text-xs uppercase tracking-wider text-subtle">Edit provider</div>
                 <div className="text-2xl leading-tight font-semibold text-heading truncate">{editingProviderLabel}</div>
               </div>
             </div>
@@ -1162,7 +1162,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
             </label>
 
             <label className="block">
-              <span className="text-xs uppercase tracking-wide text-subtle">Display Name</span>
+              <span className="text-xs uppercase tracking-wide text-subtle">Display name</span>
               <input
                 value={editForm.name}
                 onChange={(e) => setEditForm((v) => ({ ...v, name: e.target.value }))}
@@ -1201,7 +1201,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
             </label>
 
             <label className="block sm:col-span-2">
-              <span className="text-xs uppercase tracking-wide text-subtle">API Base</span>
+              <span className="text-xs uppercase tracking-wide text-subtle">API base</span>
               <input
                 value={editForm.api_base}
                 onChange={(e) => {
@@ -1214,7 +1214,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
             </label>
 
             <label className="block sm:col-span-2">
-              <span className="text-xs uppercase tracking-wide text-subtle">API Key</span>
+              <span className="text-xs uppercase tracking-wide text-subtle">API key</span>
               <input
                 type="password"
                 value={editForm.api_key}
@@ -1444,7 +1444,7 @@ export function SettingsAiPage({ embedded, onDirtyChange, saveFnRef }: AiSection
             aria-modal="true"
             className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-3"
           >
-            <h3 className="text-sm font-semibold text-heading">Unsaved Changes</h3>
+            <h3 className="text-sm font-semibold text-heading">Unsaved changes</h3>
             <p className="text-sm text-secondary">
               You have unsaved changes. Do you want to save before leaving this model?
             </p>

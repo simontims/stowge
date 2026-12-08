@@ -29,8 +29,8 @@ export function buildItemsMenuSteps(): Step[] {
       title: "ITEMS",
       content: (
         <p className="text-sm leading-6">
-          <strong>All items</strong>, your pinned <strong>Filters</strong> and the <strong>Recycle Bin</strong> are
-          all views of your items. The Recycle Bin is now a page of its own with every deleted item, instead of a
+          <strong>All items</strong>, your pinned <strong>Filters</strong> and the <strong>Recycle bin</strong> are
+          all views of your items. The Recycle bin is now a page of its own with every deleted item, instead of a
           button in Settings &gt; Tags.
         </p>
       ),

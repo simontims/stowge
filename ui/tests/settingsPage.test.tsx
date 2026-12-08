@@ -50,7 +50,7 @@ describe("Settings tabs", () => {
     setup("/settings");
     expect(screen.getByRole("tab", { name: "Filters" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tab", { name: "AI hints" }).getAttribute("aria-selected")).toBe("false");
-    await screen.findByRole("button", { name: /Add Filter/ });
+    await screen.findByRole("button", { name: /Add filter/ });
     expect(screen.getByText("Saved searches you can pin to the menu")).toBeTruthy();
     expect(screen.queryByText("Predefined AI hints")).toBeNull();
   });
@@ -60,7 +60,7 @@ describe("Settings tabs", () => {
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Filters", "Tags", "AI hints"]);
     expect(screen.getByRole("tab", { name: "Tags" }).getAttribute("aria-selected")).toBe("true");
     expect(await screen.findByText("Cables")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Add Tag/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Add tag/ })).toBeTruthy();
     expect(screen.getByText("Items can have one or more tags.")).toBeTruthy();
     expect(screen.queryByText(/Group items with tags/)).toBeNull();
   });
@@ -71,7 +71,7 @@ describe("Settings tabs", () => {
     expect(await screen.findByText("Predefined AI hints")).toBeTruthy();
 
     await userEvent.click(screen.getByRole("tab", { name: "Filters" }));
-    expect(await screen.findByRole("button", { name: /Add Filter/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Add filter/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Filters" }).getAttribute("aria-selected")).toBe("true");
   });
 });
@@ -106,7 +106,7 @@ describe("AI hints tab", () => {
   it("adds a hint with a name and text area", async () => {
     const mock = setup("/settings?tab=hints");
     await screen.findByText("General stuff");
-    await userEvent.click(screen.getByRole("button", { name: /Add Hint/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Add hint/ }));
     const dialog = screen.getByRole("dialog", { name: "Add hint" });
     await userEvent.type(within(dialog).getByPlaceholderText("Electronic parts"), "Garden");
     await userEvent.type(within(dialog).getByPlaceholderText(/What the AI should know/), "Plants and tools");
@@ -128,7 +128,7 @@ describe("AI hints tab", () => {
 describe("Filters settings Tag select", () => {
   it("offers Any, Untagged and each tag, and stores tag_id", async () => {
     const mock = setup("/settings");
-    await userEvent.click(await screen.findByRole("button", { name: /Add Filter/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Add filter/ }));
     const dialog = screen.getByRole("dialog");
     const select = within(dialog).getByText("Tag").closest("label")!.querySelector("select") as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => [o.value, o.text])).toEqual([

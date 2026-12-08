@@ -142,7 +142,7 @@ export function SettingsUsersPage({ embedded, onDirtyChange, saveFnRef }: UsersS
       },
       {
         key: "last_login_at",
-        header: "Last Login",
+        header: "Last login",
         sortable: true,
         render: (row) => (
           <span className="text-subtle">
@@ -305,7 +305,7 @@ export function SettingsUsersPage({ embedded, onDirtyChange, saveFnRef }: UsersS
 
       {addingOpen && (
         <section className="rounded-lg border border-border bg-surface/40 p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-heading">Add User</h2>
+          <h2 className="text-sm font-semibold text-heading">Add user</h2>
           <div className="grid gap-3">
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-subtle">Email</span>
@@ -366,7 +366,7 @@ export function SettingsUsersPage({ embedded, onDirtyChange, saveFnRef }: UsersS
 
       {editingUser && (
         <section className="rounded-lg border border-border bg-surface/40 p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-heading">Edit User</h2>
+          <h2 className="text-sm font-semibold text-heading">Edit user</h2>
           <p className="text-sm text-subtle">Editing {editingUser.email}</p>
           <div className="grid gap-3">
             <label className="block">
@@ -440,7 +440,7 @@ export function SettingsUsersPage({ embedded, onDirtyChange, saveFnRef }: UsersS
               ].join(" ")}
             >
               <Save size={14} />
-              {isSavingEdit ? "Saving..." : "Save Changes"}
+              {isSavingEdit ? "Saving..." : "Save changes"}
             </button>
           </div>
         </section>
@@ -460,7 +460,7 @@ export function SettingsUsersPage({ embedded, onDirtyChange, saveFnRef }: UsersS
               className={`${solidActionButtonClasses("positive")} px-3 py-1.5`}
             >
               <Plus size={14} />
-              Add User
+              Add user
             </button>
           }
         />
@@ -534,7 +534,7 @@ export function SettingsUsersPage({ embedded, onDirtyChange, saveFnRef }: UsersS
             className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-heading">Delete User</h3>
+              <h3 className="text-sm font-semibold text-heading">Delete user</h3>
               <button
                 onClick={deleteModal.close}
                 className="inline-flex items-center justify-center p-1.5 rounded-md border border-border-strong text-muted hover:text-heading hover:border-border-hover"
@@ -562,7 +562,7 @@ export function SettingsUsersPage({ embedded, onDirtyChange, saveFnRef }: UsersS
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-danger-500/70 text-danger-300 bg-danger-950/30 hover:text-danger-200 hover:bg-danger-900/30 disabled:bg-transparent disabled:text-disabled-fg disabled:cursor-not-allowed disabled:border-disabled-border"
               >
                 <Trash2 size={13} />
-                {deletingId === deleteModal.target.id ? "Deleting..." : "Confirm Delete"}
+                {deletingId === deleteModal.target.id ? "Deleting..." : "Confirm delete"}
               </button>
             </div>
           </div>

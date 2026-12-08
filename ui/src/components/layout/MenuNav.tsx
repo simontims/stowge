@@ -19,8 +19,8 @@ interface MenuNavProps {
 
 /** The whole menu, used by the sidebar and the drawer so they cannot differ:
  *
- *  Add Item
- *  ITEMS        All items, Filters (its list scrolls), Recycle Bin: every one is a view of the items
+ *  Add item
+ *  ITEMS        All items, Filters (its list scrolls), Recycle bin: every one is a view of the items
  *  ---------    pinned to the bottom, so a long filter list can never push them off screen
  *  Settings, System
  */

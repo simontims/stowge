@@ -221,7 +221,7 @@ export function TagsPage({ embedded = false }: { embedded?: boolean } = {}) {
         action={
           <button onClick={openAdd} className={`${solidActionButtonClasses("positive")} px-3 py-1.5`}>
             <Plus size={14} />
-            Add Tag
+            Add tag
           </button>
         }
       />
@@ -267,7 +267,7 @@ export function TagsPage({ embedded = false }: { embedded?: boolean } = {}) {
             aria-label={editingId ? "Edit tag" : "Add tag"}
             className="w-full max-w-lg rounded-xl border border-border bg-surface shadow-2xl p-4 space-y-4"
           >
-            <h3 className="text-sm font-semibold text-heading">{editingId ? "Edit Tag" : "Add Tag"}</h3>
+            <h3 className="text-sm font-semibold text-heading">{editingId ? "Edit tag" : "Add tag"}</h3>
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-subtle">Name</span>
               <input
@@ -312,7 +312,7 @@ export function TagsPage({ embedded = false }: { embedded?: boolean } = {}) {
 
       <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Tag"
+        title="Delete tag"
         message={
           <>
             Delete tag <span className="font-medium text-heading">{deleteTarget?.name || ""}</span>?{" "}

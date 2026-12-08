@@ -72,7 +72,7 @@ describe("Add page tags", () => {
     await waitFor(() => expect(screen.getAllByTestId("tag-chip").map((c) => c.textContent)).toEqual(["Tools×"]));
   });
 
-  it("a tag in the URL (Add Item from a tagged list) replaces the saved ones", async () => {
+  it("a tag in the URL (Add item from a tagged list) replaces the saved ones", async () => {
     api();
     renderWithUser(<AddPage />, makeUser({ preferred_add_tag_ids: ["t2"] }), ["/add?tag=cables"]);
     await waitFor(() => expect(screen.getAllByTestId("tag-chip").map((c) => c.textContent)).toEqual(["Cables×"]));

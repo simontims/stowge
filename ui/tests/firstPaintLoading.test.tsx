@@ -51,7 +51,7 @@ const PAGES: Array<[string, ReactElement, RegExp]> = [
   ["API keys", <SettingsApiKeysPage embedded />, /Loading API keys/],
   ["Users", <SettingsUsersPage embedded />, /Loading users/],
   ["Locations", <SettingsLocationsPage embedded />, /Loading locations/],
-  ["Recycle Bin", <RecycleBinPage />, /Loading/],
+  ["Recycle bin", <RecycleBinPage />, /Loading/],
   ["Image settings", <SettingsImagesPage embedded />, /Loading/],
 ];
 
