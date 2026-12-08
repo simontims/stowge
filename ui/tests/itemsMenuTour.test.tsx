@@ -23,7 +23,7 @@ const NOTE: WhatsNewNote = {
   id: "items-menu",
   seq: 5,
   severity: "interrupt",
-  version: "0.12.1",
+  version: "0.13.0",
   title: "Your items menu has a new layout",
   summary: "All items, your Filters and the Recycle bin now sit together under ITEMS.",
   date: "2026-11-21",

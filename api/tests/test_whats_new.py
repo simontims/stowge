@@ -53,8 +53,8 @@ class TestShippedNotes:
             (1, "welcome-tour", "dot", "0.11.0", "2026-11-02"),
             (2, "filter-icons", "dot", "0.11.0", "2026-11-02"),
             (3, "tags-and-hints", "interrupt", "0.12.0", "2026-11-02"),
-            (4, "add-item-menu", "dot", "0.12.1", "2026-11-08"),
-            (5, "items-menu", "interrupt", "0.12.1", "2026-11-21"),
+            (4, "add-item-menu", "dot", "0.13.0", "2026-11-08"),
+            (5, "items-menu", "interrupt", "0.13.0", "2026-11-21"),
         ]
         assert whats_new.latest_seq() == 5
 
