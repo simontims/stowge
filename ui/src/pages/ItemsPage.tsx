@@ -637,13 +637,17 @@ export function ItemsPage() {
     }
   }
 
+  // Moving up and down the list keeps the previous item on screen (frozen) until the next one arrives, so the
+  // panel does not blank and redraw on every key press. Only the newest request may fill the panel.
+  const openSeqRef = useRef(0);
   async function openPartModal(partId: string) {
+    const seq = ++openSeqRef.current;
     setSelectedPartId(partId);
-    setSelectedPart(null);
     setDetailError("");
     setDetailLoading(true);
     try {
       const detail = await apiRequest<PartDetail>(`/api/items/${partId}`);
+      if (seq !== openSeqRef.current) return;
       const mapped = toEditForm(detail);
       setSelectedPart(detail);
       setEditForm(mapped);
@@ -651,13 +655,16 @@ export function ItemsPage() {
       setDraftImages(detail.images);
       setInitialImageSignature(imageStateSignature(detail.images));
     } catch (err) {
+      if (seq !== openSeqRef.current) return;
+      setSelectedPart(null);
       setDetailError((err as Error).message || "Failed to load part details.");
     } finally {
-      setDetailLoading(false);
+      if (seq === openSeqRef.current) setDetailLoading(false);
     }
   }
 
   function closeModalNow() {
+    openSeqRef.current += 1;
     setSelectedPartId(null);
     setSelectedPart(null);
     setDetailError("");
@@ -797,13 +804,60 @@ export function ItemsPage() {
     setSortDirection("asc");
   }
 
+  /** What the Save button does: save the open item, then close the panel when it worked. */
+  async function saveAndClose() {
+    const ok = await savePartChanges();
+    if (ok) {
+      closeModalNow();
+    }
+  }
+
+  // Ctrl+S (Cmd+S on a Mac) saves the open item from any field and keeps the panel open, so editing can go on;
+  // the Save button saves and closes. It keeps the browser from offering to save the page, and does nothing
+  // when there is nothing to save or a save is running.
+  const saveShortcutRef = useRef<() => void>(() => {});
+  saveShortcutRef.current = () => void savePartChanges();
+  const canSaveByKey = !isMobile && selectedPartId !== null && hasDirtyChanges && !savingDetail && !detailLoading && !unsavedPromptOpen;
+  useEffect(() => {
+    if (!canSaveByKey) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "s") return;
+      e.preventDefault();
+      saveShortcutRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [canSaveByKey]);
+
   useEffect(() => {
     if (isMobile) return;
     const handler = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const target = e.target as HTMLElement;
+      const tag = target.tagName;
+      const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+      // Escape is two steps. In a field with nothing unsaved it only leaves the field, handing the keyboard back
+      // to the list (the row is focused, the panel stays open, Up and Down work). Anywhere else it closes the
+      // panel, asking first if there are unsaved changes. Dialogs and menus that handle Escape themselves win.
+      if (e.key === "Escape") {
+        if (e.defaultPrevented || !selectedPartId || unsavedPromptOpen) return;
+        // The phone navigation drawer is always in the page (inert while closed), so only an open dialog counts
+        if (document.querySelector("[role=dialog]:not([inert])")) return;
+        e.preventDefault();
+        if (inField && !hasDirtyChanges) {
+          const row = tableRef.current?.querySelector<HTMLElement>(`[data-row-id="${selectedPartId}"]`);
+          row?.focus({ preventScroll: true });
+          return;
+        }
+        requestCloseModal();
+        return;
+      }
+
+      if (inField) return;
 
       if (e.key === "Delete" || e.key === "Backspace") {
+        // Never from inside the item panel or a dialog (a focused button or the picture area must not delete)
+        if (target.closest?.("[data-item-panel], [role=dialog], [contenteditable=true]")) return;
         if (!selectedPartId) return;
         const currentIdx = parts.findIndex((r) => r.id === selectedPartId);
         if (currentIdx < 0) return;
@@ -857,7 +911,7 @@ export function ItemsPage() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [isMobile, parts, selectedPartId, deletingId]);
+  }, [isMobile, parts, selectedPartId, deletingId, hasDirtyChanges, unsavedPromptOpen]);
 
   // Description excerpt length on desktop. The Name column takes the width that is left, so this is
   // a fixed length (the text wraps inside the cell).
@@ -1066,7 +1120,7 @@ export function ItemsPage() {
                                         className="h-14 w-14 shrink-0 rounded border border-border object-cover"
                                       />
                                     ) : (
-                                      <NoImage className="h-14 w-14" iconClass="h-6 w-6" />
+                                      <NoImage className="h-14 w-14" />
                                     )}
                                     <div className="min-w-0 flex-1">
                                       <div className="min-w-0">
@@ -1129,12 +1183,7 @@ export function ItemsPage() {
             locations={locations}
             hasDirtyChanges={hasDirtyChanges}
             onEditChange={setEditForm}
-            onSave={async () => {
-              const ok = await savePartChanges();
-              if (ok) {
-                closeModalNow();
-              }
-            }}
+            onSave={saveAndClose}
             onClose={requestCloseModal}
             onConfirmDelete={deletePartFromModal}
             isMobile={isMobile}

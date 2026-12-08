@@ -102,6 +102,7 @@ export function ItemDetailPanel({
   }, [images.length, activeImageIdx]);
   return (
     <div
+      data-item-panel
       className={`flex flex-col h-full w-full bg-canvas ${
         isMobile ? "fixed inset-0 z-40" : "relative"
       }`}
@@ -126,7 +127,7 @@ export function ItemDetailPanel({
           {selectedPart && (
             <button
               onClick={() => navigate(`/items/${selectedPart.id}/edit`)}
-              disabled={savingDetail || deletingPartFromModal}
+              disabled={savingDetail || deletingPartFromModal || detailLoading}
               className="inline-flex items-center justify-center p-1.5 rounded-md border border-border-strong text-muted hover:text-heading hover:border-border-hover disabled:bg-transparent disabled:text-disabled-fg disabled:border-disabled-border disabled:cursor-not-allowed transition-colors flex-shrink-0"
               title="Open full-page edit"
             >
@@ -136,7 +137,7 @@ export function ItemDetailPanel({
           {selectedPart && (
             <button
               onClick={onConfirmDelete}
-              disabled={savingDetail || deletingPartFromModal}
+              disabled={savingDetail || deletingPartFromModal || detailLoading}
               className="inline-flex items-center justify-center p-1.5 rounded-md border border-border-strong text-muted hover:text-danger-400 hover:border-danger-500/60 disabled:bg-transparent disabled:text-disabled-fg disabled:border-disabled-border disabled:cursor-not-allowed transition-colors flex-shrink-0"
               title="Delete item"
             >
@@ -157,7 +158,7 @@ export function ItemDetailPanel({
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
-        {detailLoading && (
+        {detailLoading && !selectedPart && (
         <div className="flex items-center justify-center py-8">
           <p className="text-sm text-muted">{LOADING_TEXT}</p>
         </div>
@@ -169,8 +170,10 @@ export function ItemDetailPanel({
         </div>
       )}
 
-      {!detailLoading && selectedPart && (
-        <div className="flex flex-col min-h-full">
+      {selectedPart && !detailError && (
+        // While the next item loads, the previous one stays on screen but is frozen (inert), so nothing can be
+        // edited, saved or deleted against the wrong item and the panel does not flash.
+        <div className="flex flex-col min-h-full" inert={detailLoading}>
           <div className="flex-1 p-4 space-y-4">
             {images.length > 0 && (
               <div

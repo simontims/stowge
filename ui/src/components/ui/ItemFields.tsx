@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, ImageOff, MapPin } from "lucide-react";
+import { CircleCheck, CircleDashed, MapPin } from "lucide-react";
 
 /** An item has at most one location, so it is plain text with a pin, not a chip (chips mean "one of
  *  several labels", as with tags). With no location the visible part is empty and a screen reader still
@@ -29,14 +29,9 @@ export function ItemStatus({ status, className = "text-sm" }: { status: string; 
   );
 }
 
-/** What an item without a picture shows in the list: a quiet tile with a faint "no photo" glyph, the same size
+/** What an item without a picture shows in the list: an empty grey box with a dashed outline, the same size
  *  as a photo so rows stay aligned. It carries no text and is hidden from screen readers (the row already has
- *  the item name). The tile uses the third surface shade, because the second one matches the page in the
- *  light theme and would vanish. */
-export function NoImage({ className = "h-10 w-10", iconClass = "h-5 w-5" }: { className?: string; iconClass?: string }) {
-  return (
-    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded border border-border bg-surface-3 text-subtle ${className}`}>
-      <ImageOff className={iconClass} aria-hidden="true" />
-    </span>
-  );
+ *  the item name). Both the fill and the dashed border come from theme roles, so it works in light and dark. */
+export function NoImage({ className = "h-10 w-10" }: { className?: string }) {
+  return <span aria-hidden="true" className={`block shrink-0 rounded border border-dashed border-border-strong bg-surface-2 ${className}`} />;
 }

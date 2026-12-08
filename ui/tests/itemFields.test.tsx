@@ -82,14 +82,16 @@ describe("the Items table and the phone cards use them", () => {
 });
 
 describe("an item without a picture", () => {
-  it("shows a quiet tile the size of a photo, with no words, hidden from screen readers", () => {
+  it("shows an empty grey box with a dashed outline the size of a photo, no words, hidden from screen readers", () => {
     const { container } = render(<NoImage />);
     expect(container.textContent).toBe("");
-    const tile = container.firstElementChild as HTMLElement;
-    expect(tile.getAttribute("aria-hidden")).toBe("true");
-    expect(tile.className).toContain("h-10 w-10");
-    expect(tile.className).toContain("bg-surface-3"); // surface-2 matches the page in the light theme
-    expect(tile.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    const box = container.firstElementChild as HTMLElement;
+    expect(box.getAttribute("aria-hidden")).toBe("true");
+    expect(box.className).toContain("h-10 w-10");
+    expect(box.className).toContain("border-dashed");
+    expect(box.className).toContain("border-border-strong"); // the dashes must stay visible against the page
+    expect(box.className).toContain("bg-surface-2");
+    expect(box.querySelector("svg")).toBeNull();
   });
 
   it("the table and the phone cards use it instead of the words 'none' and 'no image'", async () => {
@@ -99,7 +101,6 @@ describe("an item without a picture", () => {
     renderWithUser(<ItemsPage />, makeUser(), ["/items"]);
     const row = (await screen.findByText("Bare item")).closest("tr") as HTMLElement;
     expect(row.textContent).not.toMatch(/none|no image/i);
-    expect(row.querySelector("td svg.lucide-image-off")).toBeTruthy();
-    expect(row.querySelector("td [aria-hidden='true'].h-10.w-10")).toBeTruthy();
+    expect(row.querySelector("td [aria-hidden='true'].h-10.w-10.border-dashed")).toBeTruthy();
   });
 });

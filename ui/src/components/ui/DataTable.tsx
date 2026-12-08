@@ -60,7 +60,9 @@ function DataTableRowInner<T extends object>({ row, rowId, isActive, columns, ac
   return (
     <tr
       data-row-id={rowId}
-      className={clsx("transition-colors", clickable ? "cursor-pointer" : "", isActive ? "bg-selected" : "hover:bg-surface/60")}
+      // Focusable by script only (Escape from a field returns here), not a Tab stop
+      tabIndex={clickable ? -1 : undefined}
+      className={clsx("transition-colors focus:outline-none", clickable ? "cursor-pointer" : "", isActive ? "bg-selected" : "hover:bg-surface/60")}
       onClick={clickable ? () => onRowClick(row) : undefined}
     >
       {columns.map((col) => (
@@ -115,7 +117,9 @@ export function DataTable<T extends object>({
       <div className="overflow-x-auto">
         <table
           ref={resolvedRef}
-          className={clsx(fixedLayout ? "table-fixed w-full" : "min-w-max w-full", "text-sm border-collapse")}
+          // select-none: click-and-drag across a table should never highlight text (it is how rows are clicked and
+          // scrolled). Any field inside a table stays selectable.
+          className={clsx(fixedLayout ? "table-fixed w-full" : "min-w-max w-full", "text-sm border-collapse select-none [&_input]:select-text [&_textarea]:select-text")}
           style={fixedLayout && minTableWidth ? { minWidth: minTableWidth } : undefined}
         >
           <thead>
