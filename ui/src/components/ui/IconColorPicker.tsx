@@ -62,6 +62,8 @@ export function IconColorPicker({
   const [page, setPage] = useState(1);
   const didRevealRef = useRef(false);
   const iconSearchRef = useRef<HTMLInputElement | null>(null);
+  const iconScrollerRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const colorPanelRef = useRef<HTMLDivElement | null>(null);
   const lastFocusedIconRef = useRef<HTMLElement | null>(null);
   const lastFocusedColorRef = useRef<HTMLElement | null>(null);
@@ -155,6 +157,23 @@ export function IconColorPicker({
   const totalResults = searchResults?.length ?? 0;
   const showLoadMore = !inSearch && showAll && catalogue && page * PICKER_PAGE_SIZE < catalogue.length;
   const dialogTitle = title.trim() || "Item";
+  // Browse-all shows the next page of icons as the list is scrolled to its end. Without
+  // IntersectionObserver (very old browsers) the Load more button stays as the fallback.
+  const canObserve = typeof IntersectionObserver !== "undefined";
+
+  useEffect(() => {
+    const sentinel = loadMoreSentinelRef.current;
+    if (!open || tab !== "icon" || !showLoadMore || !canObserve || !sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setPage((p) => p + 1);
+      },
+      { root: iconScrollerRef.current, rootMargin: "300px" },
+    );
+    observer.observe(sentinel);
+    // Re-attached after every page: if the sentinel is still in view, the next page loads too.
+    return () => observer.disconnect();
+  }, [open, tab, showLoadMore, canObserve, page]);
 
   useEffect(() => {
     if (!open) return;
@@ -285,7 +304,7 @@ export function IconColorPicker({
                     />
                   </div>
 
-                  <div className="overflow-y-auto p-3 flex-1">
+                  <div ref={iconScrollerRef} className="overflow-y-auto p-3 flex-1">
                     {isLoading ? (
                       <div className="flex items-center justify-center h-32 text-subtle text-sm">
                         Loading icons...
@@ -347,6 +366,8 @@ export function IconColorPicker({
                           ))}
                         </div>
 
+                        {showLoadMore && canObserve && <div ref={loadMoreSentinelRef} aria-hidden="true" className="h-px" />}
+
                         {!inSearch && (
                           <div className="mt-3 flex justify-center gap-2">
                             {!showAll && (
@@ -358,7 +379,7 @@ export function IconColorPicker({
                                 Browse all {catalogue?.length ?? "6,000+"} icons
                               </button>
                             )}
-                            {showLoadMore && (
+                            {showLoadMore && !canObserve && (
                               <button
                                 type="button"
                                 onClick={() => setPage((p) => p + 1)}
