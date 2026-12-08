@@ -39,12 +39,16 @@ interface TagChipsProps {
   tags: ItemTag[] | null | undefined;
   /** Shown when there are no tags. */
   emptyLabel?: string;
+  /** Show nothing when there are no tags (a screen reader still hears "No tags"). Used in tables and cards,
+   *  where an empty cell is clearer than a dash. */
+  hideEmpty?: boolean;
   small?: boolean;
 }
 
 /** Read-only list of an item's tags. */
-export function TagChips({ tags, emptyLabel = "No tags", small = false }: TagChipsProps) {
+export function TagChips({ tags, emptyLabel = "No tags", hideEmpty = false, small = false }: TagChipsProps) {
   if (!tags || tags.length === 0) {
+    if (hideEmpty) return <span className="sr-only">No tags</span>;
     return <span className="text-xs text-faint">{emptyLabel}</span>;
   }
   return (

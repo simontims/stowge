@@ -225,8 +225,10 @@ describe("Items table columns keep their widths whatever the list holds", () => 
       "PATCH /api/me": makeUser(),
     });
     renderWithUser(<ItemsPage />, makeUser(), ["/items"]);
-    const pill = await screen.findByTitle("Garage shelf number twelve, left side");
-    expect(pill.className).toContain("truncate");
+    const cell = await screen.findByTitle("Garage shelf number twelve, left side");
+    const text = cell.querySelector(".truncate") as HTMLElement;
+    expect(text.textContent).toBe("Garage shelf number twelve, left side");
+    expect(cell.className).toContain("min-w-0"); // the cell may shrink, so the text is cut instead of widening the column
   });
 });
 

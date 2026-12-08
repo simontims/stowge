@@ -47,6 +47,9 @@ export function ItemDetailPanel({
 }: ItemDetailPanelProps) {
   const navigate = useNavigate();
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  // Spoken to screen-reader users after they change the picture ("Image 2 of 4"); empty until then, so
+  // opening an item says nothing extra.
+  const [imageAnnouncement, setImageAnnouncement] = useState("");
   const [settingPrimary, setSettingPrimary] = useState(false);
   const locationLabels = useMemo(() => {
     const labels = new Map<string, string>();
@@ -65,7 +68,31 @@ export function ItemDetailPanel({
   useEffect(() => {
     const primaryIdx = images.findIndex((img) => img.is_primary);
     setActiveImageIdx(primaryIdx >= 0 ? primaryIdx : 0);
+    setImageAnnouncement("");
   }, [selectedPart?.id]);
+
+  /** Show another picture and announce it. Wraps at the ends, as the chevrons always have. */
+  function showImage(index: number) {
+    const count = images.length;
+    if (count < 2) return;
+    const next = ((index % count) + count) % count;
+    setActiveImageIdx(next);
+    setImageAnnouncement(`Image ${next + 1} of ${count}`);
+  }
+
+  // Left and Right (and Home and End) change the picture while focus is on the image area or on one of its
+  // own controls. Keys typed in the form fields never get here, so the caret keys keep working there, and
+  // Up and Down still move between items.
+  function onImageKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "ArrowLeft") showImage(activeImageIdx - 1);
+    else if (event.key === "ArrowRight") showImage(activeImageIdx + 1);
+    else if (event.key === "Home") showImage(0);
+    else if (event.key === "End") showImage(images.length - 1);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
 
   // Keep activeImageIdx in bounds if images are removed
   useEffect(() => {
@@ -146,7 +173,18 @@ export function ItemDetailPanel({
         <div className="flex flex-col min-h-full">
           <div className="flex-1 p-4 space-y-4">
             {images.length > 0 && (
-              <div className="relative group h-64 rounded-md border border-border overflow-hidden bg-surface">
+              <div
+                className="relative group h-64 rounded-md border border-border overflow-hidden bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus"
+                {...(images.length > 1
+                  ? {
+                      tabIndex: 0,
+                      role: "group",
+                      "aria-roledescription": "carousel",
+                      "aria-label": `Images of ${selectedPart.name}`,
+                      onKeyDown: onImageKeyDown,
+                    }
+                  : {})}
+              >
                 <img
                   src={images[activeImageIdx]?.display_url}
                   alt={selectedPart.name}
@@ -180,24 +218,33 @@ export function ItemDetailPanel({
                       </button>
                     )}
                     <button
-                      onClick={() => setActiveImageIdx((i) => (i - 1 + images.length) % images.length)}
-                      className="absolute left-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-scrim/50 text-on-solid opacity-0 group-hover:opacity-100 transition-opacity hover:bg-scrim/70"
+                      onClick={() => showImage(activeImageIdx - 1)}
+                      className="absolute left-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-scrim/50 text-on-solid opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-scrim/70"
                       aria-label="Previous image"
                     >
                       <ChevronLeft size={18} />
                     </button>
                     <button
-                      onClick={() => setActiveImageIdx((i) => (i + 1) % images.length)}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-scrim/50 text-on-solid opacity-0 group-hover:opacity-100 transition-opacity hover:bg-scrim/70"
+                      onClick={() => showImage(activeImageIdx + 1)}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-scrim/50 text-on-solid opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-scrim/70"
                       aria-label="Next image"
                     >
                       <ChevronRight size={18} />
                     </button>
+                    <div
+                      aria-hidden="true"
+                      className="absolute top-2 right-2 rounded bg-scrim/60 px-1.5 py-0.5 text-xs font-medium text-on-solid opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      {activeImageIdx + 1} / {images.length}
+                    </div>
+                    <span className="sr-only" role="status" aria-live="polite">
+                      {imageAnnouncement}
+                    </span>
                     <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
                       {images.map((_, idx) => (
                         <button
                           key={idx}
-                          onClick={() => setActiveImageIdx(idx)}
+                          onClick={() => showImage(idx)}
                           className={[
                             "w-1.5 h-1.5 rounded-full transition-colors",
                             idx === activeImageIdx ? "bg-on-solid" : "bg-on-solid/40 hover:bg-on-solid/70",
@@ -214,7 +261,7 @@ export function ItemDetailPanel({
                       const imgId = images[activeImageIdx]?.id;
                       if (imgId) onRotateImage(imgId);
                     }}
-                    className="absolute bottom-2 right-2 p-1.5 rounded bg-scrim/60 text-on-solid hover:bg-scrim/80 transition-colors opacity-0 group-hover:opacity-100"
+                    className="absolute bottom-2 right-2 p-1.5 rounded bg-scrim/60 text-on-solid hover:bg-scrim/80 transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
                     title="Rotate 90° clockwise"
                   >
                     <RotateCw size={14} />

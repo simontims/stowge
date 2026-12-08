@@ -19,6 +19,7 @@ import { type ItemTag, type LocationOption, type Tag } from "../lib/types";
 import { UNTAGGED, listTags } from "../lib/tags";
 import { usePinnedFilters } from "../lib/usePinnedFilters";
 import { buildShortcutFilterSearch, isShortcutFilterActive } from "../lib/shortcutFilters";
+import { ItemLocation, ItemStatus, NoImage } from "../components/ui/ItemFields";
 import { TagChips } from "../components/ui/TagChips";
 import { imageStateSignature } from "../lib/format";
 
@@ -884,7 +885,7 @@ export function ItemsPage() {
               className="w-10 h-10 object-cover rounded border border-border"
             />
           ) : (
-            <span className="text-xs text-faint">none</span>
+            <NoImage />
           ),
       },
       {
@@ -898,32 +899,21 @@ export function ItemsPage() {
         header: "Tags",
         sortable: true,
         width: "13rem",
-        render: (row) => <TagChips tags={row.tags} emptyLabel="-" />,
+        render: (row) => <TagChips tags={row.tags} hideEmpty />,
       },
       {
         key: "location",
         header: "Location",
         sortable: true,
         width: "10rem",
-        render: (row) => (
-          <span
-            className="inline-block max-w-full truncate align-middle text-xs bg-surface-2 border border-border-strong rounded px-2 py-0.5 text-muted"
-            title={row.location || undefined}
-          >
-            {row.location || "-"}
-          </span>
-        ),
+        render: (row) => <ItemLocation location={row.location} />,
       },
       {
         key: "status",
         header: "Status",
         sortable: true,
         width: "8rem",
-        render: (row) => (
-          <span className="inline-block text-xs bg-surface-2 border border-border-strong rounded px-2 py-0.5 text-muted">
-            {row.status}
-          </span>
-        ),
+        render: (row) => <ItemStatus status={row.status} />,
       },
       {
         key: "quantity",
@@ -1076,9 +1066,7 @@ export function ItemsPage() {
                                         className="h-14 w-14 shrink-0 rounded border border-border object-cover"
                                       />
                                     ) : (
-                                      <div className="h-14 w-14 shrink-0 rounded border border-border bg-surface text-[10px] text-subtle flex items-center justify-center">
-                                        no image
-                                      </div>
+                                      <NoImage className="h-14 w-14" iconClass="h-6 w-6" />
                                     )}
                                     <div className="min-w-0 flex-1">
                                       <div className="min-w-0">
@@ -1086,13 +1074,11 @@ export function ItemsPage() {
                                           {renderItemNameContent(row, activeResultQuery, mobileDescriptionExcerptLength, `mobile-${row.id}`, true)}
                                         </div>
                                       </div>
-                                      <div className="mt-1 flex flex-wrap gap-1.5">
-                                        <TagChips tags={row.tags} emptyLabel="No tags" small />
-                                        <span className="inline-flex items-center rounded border border-border-strong bg-surface px-2 py-0.5 text-[11px] text-secondary">
-                                          {row.location || "No location"}
-                                        </span>
+                                      <TagChips tags={row.tags} hideEmpty small />
+                                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                                        <ItemLocation location={row.location} className="text-xs" />
+                                        <ItemStatus status={row.status} className="text-xs" />
                                       </div>
-                                      <p className="mt-1 text-[11px] text-subtle">Status: {row.status}</p>
                                     </div>
                                   </button>
                                 </div>

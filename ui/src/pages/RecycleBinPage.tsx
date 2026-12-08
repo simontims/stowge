@@ -5,6 +5,7 @@ import { ListToolbar } from "../components/ui/ListToolbar";
 import { DataTable, type Column } from "../components/ui/DataTable";
 import { DeleteConfirmDialog } from "../components/ui/DeleteControls";
 import { StatusMessage } from "../components/ui/StatusMessage";
+import { ItemLocation } from "../components/ui/ItemFields";
 import { TagChips } from "../components/ui/TagChips";
 import { apiRequest } from "../lib/api";
 import { emptyListMessage } from "../lib/listState";
@@ -75,8 +76,8 @@ export function RecycleBinPage() {
   const columns = useMemo<Column<DeletedItemRow>[]>(
     () => [
       { key: "name", header: "Name", render: (row) => <span className="font-medium text-body">{row.name}</span> },
-      { key: "tags", header: "Tags", render: (row) => <TagChips tags={row.tags} emptyLabel="-" /> },
-      { key: "location", header: "Location", render: (row) => <span className="text-muted">{row.location || "-"}</span> },
+      { key: "tags", header: "Tags", render: (row) => <TagChips tags={row.tags} hideEmpty /> },
+      { key: "location", header: "Location", render: (row) => <ItemLocation location={row.location} /> },
       {
         key: "actions",
         header: "ACTIONS",
