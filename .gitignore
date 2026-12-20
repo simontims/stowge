@@ -12,6 +12,8 @@ assets/
 
 # Build output
 ui/dist/
+ui/test-results/
+ui/playwright-report/
 
 # Dependencies
 node_modules/

@@ -101,7 +101,18 @@ Run UI checks from `ui/`:
 npm run lint
 npm run build
 npm run test
+npm run test:e2e
 ```
+
+`npm run test` runs the component tests in a simulated browser. `npm run test:e2e`
+runs the browser tests in `ui/e2e` with Playwright: they start the API on a
+throwaway database, serve the built UI from `ui/dist` (so build first) and use the
+app in Chromium. Install the browser once with `npx playwright install chromium`.
+
+To test a running container instead, set `E2E_BASE_URL`, and `E2E_EMAIL` and
+`E2E_PASSWORD` if it already has an account. Set `E2E_AI_HOST` to an address of your
+machine that the container can reach. The tests create and delete data, so never
+point them at an inventory you care about.
 
 AI provider discovery tests must mock upstream HTTP responses. Tests must not call live provider APIs, require real API keys, or include submitted credentials in error assertions or captured output.
 

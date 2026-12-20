@@ -22,13 +22,13 @@ describe("loading text and loading state live in one place", () => {
   it("no file writes its own 'Loading…' or 'Loading <noun>...' text", () => {
     const offenders = files.filter((f) => /["'`>]Loading(\.\.\.|…| [a-z])/i.test(code(f)));
     // Dashboard's "Loading backup storage" is a sentence about one number, not a list state.
-    expect(offenders.map((f) => f.split("/src/")[1]).filter((f) => f !== "pages/DashboardPage.tsx")).toEqual([]);
+    expect(offenders.map((f) => f.split("/src/").pop()!).filter((f) => f !== "pages/DashboardPage.tsx")).toEqual([]);
   });
 
   it("no list page starts with `loading` false", () => {
     const offenders = files.filter((f) => /\[loading, setLoading\] = useState\(false\)/.test(code(f)));
     // The login button's busy flag is not a list.
-    expect(offenders.map((f) => f.split("/src/")[1]).filter((f) => f !== "pages/LoginPage.tsx")).toEqual([]);
+    expect(offenders.map((f) => f.split("/src/").pop()!).filter((f) => f !== "pages/LoginPage.tsx")).toEqual([]);
   });
 
   it("no page builds its own 'error || (loading ? ...' chain", () => {

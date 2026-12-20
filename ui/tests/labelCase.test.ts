@@ -41,7 +41,7 @@ describe("UI labels are in sentence case", () => {
         const line = text.slice(0, m.index).split("\n").length;
         const before = text.slice(Math.max(0, (m.index ?? 0) - 40), m.index);
         if (/className=|import |from |type |interface |tracking|font-|text-/.test(before + m[0])) continue;
-        hits.push(`${f.split("/src/")[1]}:${line}  ${m[0].trim()}`);
+        hits.push(`${f.split("/src/").pop()!}:${line}  ${m[0].trim()}`);
       }
     }
     expect(hits).toEqual([]);
