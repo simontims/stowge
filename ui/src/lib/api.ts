@@ -78,16 +78,16 @@ async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
-    if (res.status === 502 || res.status === 503 || res.status === 504) {
+    const hasDetail = typeof payload === "object" && payload !== null && "detail" in payload;
+    // The API answers 502 with a `detail` when the AI provider refuses a request: the server is
+    // fine, so show that error. A proxy's own 502 has no `detail` and does mean the server is down.
+    const isUpstreamError = res.status === 502 && hasDetail;
+    if (!isUpstreamError && (res.status === 502 || res.status === 503 || res.status === 504)) {
       window.dispatchEvent(new Event(OFFLINE_EVENT));
       throw new Error("Cannot reach the Stowge server right now. Check that it is running, then try again.");
     }
 
-    const detail =
-      typeof payload === "object" && payload && "detail" in payload
-        ? String((payload as { detail: unknown }).detail)
-        : `HTTP ${res.status}`;
-    throw new Error(detail);
+    throw new Error(hasDetail ? String((payload as { detail: unknown }).detail) : `HTTP ${res.status}`);
   }
 
   return payload as T;

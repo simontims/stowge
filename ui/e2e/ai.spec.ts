@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, findItems, makePhoto, test, unique } from "./helpers";
+import { createItem, expect, findItems, makePhoto, test, unique } from "./helpers";
 
 /** Identify, end to end: the API's own AI libraries call a stand-in for the OpenAI API, so a
  *  library update that changes the request or the way answers are read fails here.
@@ -80,15 +80,28 @@ test("a photo is identified and saved with the suggested name", async ({ page, r
 test.describe("when the provider refuses", () => {
   test.use({ allowedErrors: [/status of 502/] });
   test("the error is shown and the photo is kept", async ({ page }) => {
-    // Known bug: lib/api.ts reads any 502 as "server offline", and the API answers 502 when the
-    // provider refuses, so the page reloads and the photo is lost. Remove this line with the fix.
-    test.fail();
     fail = true;
     await page.goto("/add");
     await page.locator("input[type=file][multiple]").setInputFiles(await makePhoto(page));
     await page.getByRole("button", { name: "Identify" }).click();
     await expect(page.getByText("Error from AI Model.")).toBeVisible();
+    await page.getByRole("button", { name: "More info" }).click();
+    await expect(page.getByText(/stand-in refusal/)).toBeVisible();
     await page.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByText("1/5")).toBeVisible();
     await expect(page.getByRole("button", { name: "Identify" })).toBeEnabled();
+  });
+
+  test("a rescan shows the error on the edit page and keeps unsaved changes", async ({ page, request }) => {
+    fail = true;
+    const photo = await makePhoto(page);
+    const stored = await request.post("/api/images/store", { multipart: { images: photo } });
+    const { stored_images } = (await stored.json()) as { stored_images: unknown[] };
+    const { id } = await createItem(request, unique("Rescan"), { stored_images });
+    await page.goto(`/items/${id}/edit`);
+    await page.getByPlaceholder("Optional notes").fill("not saved yet");
+    await page.getByRole("button", { name: "Scan with AI", exact: true }).click();
+    await expect(page.getByText(/stand-in refusal/)).toBeVisible();
+    await expect(page.getByPlaceholder("Optional notes")).toHaveValue("not saved yet");
   });
 });
