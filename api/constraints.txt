@@ -1,18 +1,21 @@
 # Reproducibility constraints for transitive dependencies pulled by LiteLLM.
 # Keep these aligned with a tested environment when bumping litellm.
-click==8.5.0
-# LiteLLM requires importlib-metadata<9 and openai<3.
+click==8.5.1
+# LiteLLM requires importlib-metadata<9 and openai<4.
 importlib-metadata==8.9.0
+fastapi==0.168.0
+filelock==4.5.2
+huggingface-hub==2.7.0
 jsonschema==4.26.0
-openai==2.54.0
+openai==3.68.0
 python-dotenv==1.2.4
-anyio==4.15.1
+anyio==4.16.0
 annotated-types==0.8.0
-certifi==2026.10.23
-charset-normalizer==3.5.2
-idna==3.20
-pydantic==2.14.1
-pydantic-core==2.50.1
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+pydantic==2.14.4
+pydantic-core==2.50.5
 requests==2.34.2
 typing-extensions==4.16.0
 urllib3==2.8.0
@@ -20,4 +23,4 @@ aiohappyeyeballs==2.7.1
 propcache==0.5.4
 yarl==1.25.1
 watchfiles==1.3.0
-websockets==17.3
+websockets==17.4

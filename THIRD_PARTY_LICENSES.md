@@ -21,7 +21,7 @@ license file.
 
 ### uvicorn
 
-- Version used: `uvicorn[standard]==0.54.0`
+- Version used: `uvicorn[standard]==0.56.0`
 - License: BSD-3-Clause
 - Copyright notice: Copyright (c) 2017-present Encode OSS Ltd
 - Official source: https://pypi.org/project/uvicorn/
@@ -29,7 +29,7 @@ license file.
 
 ### python-multipart
 
-- Version used: `==0.0.32`
+- Version used: `==0.0.34`
 - License: Apache-2.0
 - Copyright notice: See upstream license file
 - Official source: https://pypi.org/project/python-multipart/
@@ -37,7 +37,7 @@ license file.
 
 ### SQLAlchemy
 
-- Version used: `==2.1.6`
+- Version used: `==2.1.10`
 - License: MIT
 - Copyright notice: Copyright (C) 2005-2026 the SQLAlchemy authors and contributors
 - Official source: https://pypi.org/project/SQLAlchemy/
@@ -45,7 +45,7 @@ license file.
 
 ### bcrypt
 
-- Version used: `==5.0.0`
+- Version used: `==5.1.0`
 - License: Apache-2.0
 - Copyright notice: See upstream license file
 - Official source: https://pypi.org/project/bcrypt/
@@ -64,7 +64,7 @@ license file.
 
 ### litellm
 
-- Version used: `==1.106.5`
+- Version used: `==1.113.3`
 - License: MIT (with repository-specific carve-out for `enterprise/` directory)
 - Copyright notice: Copyright (c) 2023 Berri AI
 - Official source: https://pypi.org/project/litellm/
@@ -102,7 +102,7 @@ license file.
 
 ### @tabler/icons-react
 
-- Version used: `^3.49.0`
+- Version used: `^3.58.0`
 - License: MIT
 - Copyright notice: Copyright (c) 2020-2024 Paweł Kuna
 - Official source: https://www.npmjs.com/package/@tabler/icons-react
@@ -110,7 +110,7 @@ license file.
 
 ### @uiw/react-color-sketch
 
-- Version used: `^2.10.3`
+- Version used: `^2.10.6`
 - License: MIT
 - Copyright notice: Copyright (c) 2021 uiw
 - Official source: https://www.npmjs.com/package/@uiw/react-color-sketch
@@ -126,7 +126,7 @@ license file.
 
 ### cronstrue
 
-- Version used: `^3.37.0`
+- Version used: `^3.68.0`
 - License: MIT
 - Copyright notice: Copyright (c) 2017 Brady Holt
 - Official source: https://www.npmjs.com/package/cronstrue
@@ -134,7 +134,7 @@ license file.
 
 ### lucide-react
 
-- Version used: `^1.61.0`
+- Version used: `^1.91.0`
 - License: ISC
 - Copyright notice: See upstream license file
 - Official source: https://www.npmjs.com/package/lucide-react

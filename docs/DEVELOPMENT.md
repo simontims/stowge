@@ -108,7 +108,7 @@ AI provider discovery tests must mock upstream HTTP responses. Tests must not ca
 ## Updating dependencies
 
 Keep `api/requirements.txt` and `api/constraints.txt` aligned when updating the
-backend. LiteLLM currently requires OpenAI below version 3 and
+backend. LiteLLM currently requires OpenAI below version 4 and
 importlib-metadata below version 9. Pydantic also requires an exact matching
 pydantic-core version; resolve and test these updates together.
 
