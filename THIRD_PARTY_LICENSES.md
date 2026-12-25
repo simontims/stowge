@@ -21,7 +21,7 @@ license file.
 
 ### uvicorn
 
-- Version used: `uvicorn[standard]==0.56.0`
+- Version used: `uvicorn[standard]==0.58.0`
 - License: BSD-3-Clause
 - Copyright notice: Copyright (c) 2017-present Encode OSS Ltd
 - Official source: https://pypi.org/project/uvicorn/
@@ -29,7 +29,7 @@ license file.
 
 ### python-multipart
 
-- Version used: `==0.0.34`
+- Version used: `==0.0.37`
 - License: Apache-2.0
 - Copyright notice: See upstream license file
 - Official source: https://pypi.org/project/python-multipart/
@@ -64,7 +64,7 @@ license file.
 
 ### litellm
 
-- Version used: `==1.113.3`
+- Version used: `==1.114.2`
 - License: MIT (with repository-specific carve-out for `enterprise/` directory)
 - Copyright notice: Copyright (c) 2023 Berri AI
 - Official source: https://pypi.org/project/litellm/
@@ -102,7 +102,7 @@ license file.
 
 ### @tabler/icons-react
 
-- Version used: `^3.58.0`
+- Version used: `^3.59.0`
 - License: MIT
 - Copyright notice: Copyright (c) 2020-2024 Paweł Kuna
 - Official source: https://www.npmjs.com/package/@tabler/icons-react
@@ -110,7 +110,7 @@ license file.
 
 ### @uiw/react-color-sketch
 
-- Version used: `^2.10.6`
+- Version used: `^2.10.10`
 - License: MIT
 - Copyright notice: Copyright (c) 2021 uiw
 - Official source: https://www.npmjs.com/package/@uiw/react-color-sketch
@@ -126,7 +126,7 @@ license file.
 
 ### cronstrue
 
-- Version used: `^3.68.0`
+- Version used: `^3.70.0`
 - License: MIT
 - Copyright notice: Copyright (c) 2017 Brady Holt
 - Official source: https://www.npmjs.com/package/cronstrue
@@ -134,7 +134,7 @@ license file.
 
 ### lucide-react
 
-- Version used: `^1.91.0`
+- Version used: `^1.94.0`
 - License: ISC
 - Copyright notice: See upstream license file
 - Official source: https://www.npmjs.com/package/lucide-react
@@ -158,7 +158,7 @@ license file.
 
 ### react-router-dom
 
-- Version used: `^7.18.4`
+- Version used: `^7.18.8`
 - License: MIT
 - Copyright notice: See upstream license file
 - Official source: https://www.npmjs.com/package/react-router-dom

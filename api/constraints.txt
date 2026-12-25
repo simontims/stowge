@@ -3,11 +3,11 @@
 click==8.5.1
 # LiteLLM requires importlib-metadata<9 and openai<4.
 importlib-metadata==8.9.0
-fastapi==0.168.0
-filelock==4.5.2
-huggingface-hub==2.7.0
+fastapi==0.168.3
+filelock==4.7.0
+huggingface-hub==2.8.0
 jsonschema==4.26.0
-openai==3.68.0
+openai==3.74.1
 python-dotenv==1.2.4
 anyio==4.16.0
 annotated-types==0.8.0
@@ -18,7 +18,7 @@ pydantic==2.14.4
 pydantic-core==2.50.5
 requests==2.34.2
 typing-extensions==4.16.0
-urllib3==2.8.0
+urllib3==2.8.1
 aiohappyeyeballs==2.7.1
 propcache==0.5.4
 yarl==1.25.1
