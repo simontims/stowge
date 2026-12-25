@@ -134,6 +134,15 @@ describe("tabler icon shards", () => {
     expect(await loadTablerIcon("definitely-not-an-icon")).toBeNull();
   }, 120_000);
 
+  it("still draws icons people have saved after Tabler merged them into another icon", async () => {
+    // Tabler 3.59 made pencil-ruler an alias of tools; tags and filters store the old name.
+    const merged = await loadTablerIcon("pencil-ruler");
+    expect(merged).toBeTruthy();
+    expect(merged).toBe(await loadTablerIcon("tools"));
+    const { container } = render(<TablerIcon name="pencil-ruler" />);
+    await waitFor(() => expect(container.querySelector(".tabler-icon")).toBeTruthy());
+  });
+
   it("does not cache a failed load: a transient failure then success shows the icon", async () => {
     const real = (await import("virtual:tabler-shards")).default as Record<string, () => Promise<unknown>>;
     expect(real.ar).toBeTruthy();
