@@ -280,6 +280,8 @@ export default function App() {
       </AppShell>
       <Toaster
         position={isMobileToastViewport ? "top-center" : "bottom-right"}
+        // Sonner's default for top-center is up only; on a phone a sideways swipe is the natural one.
+        swipeDirections={isMobileToastViewport ? ["top", "left", "right"] : undefined}
         theme={toastTheme}
         richColors
       />
