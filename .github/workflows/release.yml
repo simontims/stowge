@@ -12,7 +12,7 @@ jobs:
     name: Docker
     uses: ./.github/workflows/_docker.yml
     with:
-      images: ${{ vars.DOCKER_IMAGES }}
+      image: ${{ vars.DOCKER_IMAGES }}
       push: true
       multiarch: true
     secrets:

@@ -12,13 +12,9 @@ RUN npx tsc && npx vite build --outDir dist
 
 FROM python:3.12-slim
 
-# Build argument for application version (set by CI/CD, defaults to 0.1.0 for local builds)
-ARG APP_VERSION=0.1.0
-
 # Prevent Python buffering + speed up installs
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV APP_VERSION=${APP_VERSION}
 
 WORKDIR /app
 
@@ -53,6 +49,11 @@ COPY --from=ui_builder /ui/dist /app/ui
 # Default paths
 ENV ASSETS_DIR=/assets
 ENV UI_DIR=/app/ui
+
+# Application version (set by CI/CD, defaults to 0.1.0 for local builds). Keep this near the end:
+# it changes on every build, and everything after it is rebuilt instead of coming from the cache.
+ARG APP_VERSION=0.1.0
+ENV APP_VERSION=${APP_VERSION}
 
 EXPOSE 8000
 
