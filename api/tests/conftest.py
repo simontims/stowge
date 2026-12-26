@@ -1,6 +1,6 @@
 """
-Test configuration. Sets a throw-away SQLite database *before* any app module
-is imported, so the engine and init_db() use it instead of the real data file.
+Test configuration. Sets a throw-away SQLite database and assets folder *before* any
+app module is imported, so the app never uses the real data file or photos.
 """
 import os
 import tempfile
@@ -16,6 +16,38 @@ from sqlalchemy.pool import StaticPool
 _db_fd, _db_path = tempfile.mkstemp(suffix=".db")
 os.close(_db_fd)
 os.environ["DATABASE_URL"] = f"sqlite:///{_db_path}"
+
+# Never inherit ASSETS_DIR: it can point at real photos.
+_run_dir = tempfile.mkdtemp(prefix="stowge-tests-")
+os.environ["ASSETS_DIR"] = os.path.join(_run_dir, "assets")
+
+from stowge import images as _images  # noqa: E402
+
+# The only folders that may hold test assets. pytest's own temporary folder is added below.
+_allowed_roots = [os.path.realpath(_run_dir)]
+_unsafe_assets_dirs: list[str] = []
+
+
+def is_test_assets_dir(path: str) -> bool:
+    """True when ``path`` is inside (not equal to) a temporary folder of this test run."""
+    real = os.path.realpath(path)
+    return any(real.startswith(root + os.sep) for root in _allowed_roots)
+
+
+_real_assets_dir = _images.assets_dir
+
+
+def _guarded_assets_dir() -> str:
+    path = _real_assets_dir()
+    if not is_test_assets_dir(path):
+        # Raise so that nothing is touched, and remember it in case the app catches the error.
+        _unsafe_assets_dirs.append(path)
+        raise RuntimeError(f"Tests may not use the assets folder {path!r}")
+    return path
+
+
+# Must happen before the other app modules import assets_dir by name.
+_images.assets_dir = _guarded_assets_dir
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -108,6 +140,35 @@ def write_asset(base_dir: Path, rel_path: str, content: bytes = b"x") -> Path:
 # ---------------------------------------------------------------------------
 # Pytest Fixtures for Test Isolation
 # ---------------------------------------------------------------------------
+
+
+def pytest_collection_modifyitems(items):
+    """Tests marked ``isolated`` run only where a mistake cannot reach anyone's files."""
+    if os.environ.get("STOWGE_ISOLATED_TESTS") == "1":
+        return
+    skip = pytest.mark.skip(reason="runs only in an isolated environment (STOWGE_ISOLATED_TESTS=1)")
+    for item in items:
+        if item.get_closest_marker("isolated"):
+            item.add_marker(skip)
+
+
+def _stop_if_assets_dir_is_unsafe():
+    current = _real_assets_dir()
+    if _unsafe_assets_dirs or not is_test_assets_dir(current):
+        pytest.exit(f"ASSETS_DIR is outside the test folders: {_unsafe_assets_dirs or current}", returncode=3)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def allow_pytest_tmp_dir(tmp_path_factory):
+    _allowed_roots.append(os.path.realpath(tmp_path_factory.getbasetemp()))
+
+
+@pytest.fixture(autouse=True)
+def stop_on_unsafe_assets_dir(allow_pytest_tmp_dir):
+    """Stop the whole run, not only one test, when the assets folder is not a test folder."""
+    _stop_if_assets_dir_is_unsafe()
+    yield
+    _stop_if_assets_dir_is_unsafe()
 
 
 @pytest.fixture(autouse=True)

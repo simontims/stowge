@@ -11,11 +11,24 @@ from ..auth import current_user
 from ..constraints import MIN_NAME_LENGTH, require_name
 from ..db import get_db
 from ..helpers.serializers import (list_locations_payload, serialize_location)
-from ..images import cleanup_asset_paths, process_and_store, resolve_path
+from ..images import (cleanup_asset_paths, find_stored_image, process_and_store,
+                      resolve_path)
 from ..models import Area, Location, Part, User
-from .images import get_image_config
+from .images import get_image_config, photos_in_use
 
 router = APIRouter()
+
+
+def _uploaded_photo_path(db: Session, raw: object, current: str | None = None) -> str | None:
+    """Accept only the path of a photo uploaded for a location and not used anywhere else."""
+    path = str(raw or "").strip() or None
+    if path is None or path == current:
+        return path
+    path = path.replace("\\", "/")
+    stored = find_stored_image(path.split("/", 1)[0])
+    if not stored or stored["path_display"] != path or photos_in_use(db, [stored["id"]]):
+        raise HTTPException(status_code=400, detail="Invalid photo.")
+    return path
 
 
 def _default_area_id(db: Session) -> str | None:
@@ -100,8 +113,10 @@ def create_location(payload: dict, db: Session = Depends(get_db), me: User = Dep
     description = str(payload.get("description") or "").strip() or None
     icon = str(payload.get("icon") or "").strip() or None
     color = str(payload.get("color") or "").strip() or None
-    photo_path = str(payload.get("photo_path") or "").strip() or None
-    icon_path = str(payload.get("icon_path") or "").strip() or None
+    photo_path = _uploaded_photo_path(db, payload.get("photo_path"))
+    icon_path = _uploaded_photo_path(db, payload.get("icon_path"))
+    if photo_path and photo_path == icon_path:
+        raise HTTPException(status_code=400, detail="Invalid photo.")
     area_id = _resolve_area_id(db, payload)
 
     existing = db.query(Location).filter(Location.name == name).first()
@@ -156,12 +171,13 @@ def update_location(location_id: str, payload: dict, db: Session = Depends(get_d
         location.color = str(payload.get("color") or "").strip() or None
 
     if "photo_path" in payload:
-        next_photo_path = str(payload.get("photo_path") or "").strip() or None
-        location.photo_path = next_photo_path
+        location.photo_path = _uploaded_photo_path(db, payload.get("photo_path"), old_photo_path)
 
     if "icon_path" in payload:
-        next_icon_path = str(payload.get("icon_path") or "").strip() or None
-        location.icon_path = next_icon_path
+        location.icon_path = _uploaded_photo_path(db, payload.get("icon_path"), old_icon_path)
+
+    if location.photo_path and location.photo_path == location.icon_path:
+        raise HTTPException(status_code=400, detail="Invalid photo.")
 
     location.updated_at = datetime.now(timezone.utc)
     db.commit()

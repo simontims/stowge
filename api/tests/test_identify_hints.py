@@ -2,7 +2,7 @@
 from io import BytesIO
 
 import pytest
-from conftest import auth_cookies_isolated
+from conftest import auth_cookies_isolated, write_asset
 
 from stowge import openai_id
 from stowge.ai_hints import DEFAULT_HINT_TEXT
@@ -10,7 +10,10 @@ from stowge.models import LLMConfig
 
 
 @pytest.fixture
-def setup(isolated_client, isolated_db, monkeypatch):
+def setup(isolated_client, isolated_db, monkeypatch, tmp_path):
+    monkeypatch.setenv("ASSETS_DIR", str(tmp_path))
+    write_asset(tmp_path, "img1/thumb.webp")
+    write_asset(tmp_path, "img1/display.webp")
     cookies = auth_cookies_isolated(isolated_db, "hint_identify@example.com", role="admin")
     db = isolated_db()
     try:
@@ -111,7 +114,7 @@ def test_collection_id_is_no_longer_an_input(isolated_client, setup):
 
 def _item_with_image(isolated_client, cookies):
     r = isolated_client.post("/api/items", cookies=cookies, json={
-        "name": "Existing", "stored_images": [{"id": "img1", "path_thumb": "t.webp", "path_display": "d.webp"}],
+        "name": "Existing", "stored_images": [{"id": "img1"}],
     })
     assert r.status_code == 200, r.text
     return r.json()["id"]

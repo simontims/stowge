@@ -95,6 +95,11 @@ python -m pytest tests
 ruff check --config ruff.toml
 ```
 
+The tests use their own temporary database and assets folder, and stop if the assets
+folder is anywhere else. Tests marked `isolated` are skipped unless
+`STOWGE_ISOLATED_TESTS=1` is set. Set it only in CI, or in a container with no host
+folders and no Docker socket.
+
 Run UI checks from `ui/`:
 
 ```bash

@@ -19,15 +19,17 @@ from ..helpers.ai_providers import normalize_model_for_provider
 from ..helpers.events import parts_events_since, publish_inventory_change
 from ..helpers.serializers import (contents_count_by_item_id, serialize_part_detail,
                                    serialize_part_list, tags_by_item_id)
-from ..images import b64_from_stored_paths, cleanup_asset_paths
+from ..images import b64_from_stored_paths, cleanup_asset_paths, find_stored_image
 from ..models import (Area, ItemContentsEntry, ItemTag, Location, Part,
                       PartImage, Tag, User)
 from ..openai_id import identify as openai_identify
 from .ai_settings import resolve_llm_config_for_request
+from .images import photos_in_use
 
 router = APIRouter()
 
 NO_TAG_FILTER = "__none"
+MAX_PHOTO_EDGE = 100_000
 
 
 def resolve_tag_ids(db: Session, raw: object) -> list[str]:
@@ -113,6 +115,29 @@ def _serialize_part_rows(db: Session, parts: list[Part]) -> list[dict]:
     ]
 
 
+def _uploaded_images(db: Session, raw: object) -> list[dict]:
+    """Photos already uploaded through /api/images/store. Only the id (and size) is taken from the
+    client: file paths and type always come from the files on disk."""
+    if not raw:
+        return []
+    if not isinstance(raw, list) or not all(isinstance(entry, dict) for entry in raw):
+        raise HTTPException(status_code=400, detail="Invalid photo.")
+
+    images: list[dict] = []
+    for entry in raw:
+        stored = find_stored_image(entry.get("id"))
+        if not stored or any(image["id"] == stored["id"] for image in images):
+            raise HTTPException(status_code=400, detail="Invalid photo.")
+        for key in ("width", "height"):
+            value = entry.get(key)
+            stored[key] = value if type(value) is int and 0 < value <= MAX_PHOTO_EDGE else None
+        images.append(stored)
+
+    if photos_in_use(db, [image["id"] for image in images]):
+        raise HTTPException(status_code=400, detail="Invalid photo.")
+    return images
+
+
 @router.post("/api/parts")
 @router.post("/api/items")
 def create_part(payload: dict, db: Session = Depends(get_db), me: User = Depends(current_user)):
@@ -131,7 +156,7 @@ def create_part(payload: dict, db: Session = Depends(get_db), me: User = Depends
         if not exists:
             raise HTTPException(status_code=400, detail="Invalid location.")
 
-    stored_images = payload.get("stored_images") or []
+    stored_images = _uploaded_images(db, payload.get("stored_images"))
 
     p = Part(
         name=name,
@@ -153,10 +178,10 @@ def create_part(payload: dict, db: Session = Depends(get_db), me: User = Depends
             part_id=p.id,
             path_thumb=s["path_thumb"],
             path_display=s["path_display"],
-            path_original=s.get("path_original"),
-            mime=s.get("mime") or "image/webp",
-            width=s.get("width"),
-            height=s.get("height"),
+            path_original=s["path_original"],
+            mime=s["mime"],
+            width=s["width"],
+            height=s["height"],
             is_primary=1 if idx == 0 else 0,
         )
         db.add(img)

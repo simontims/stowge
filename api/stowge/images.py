@@ -1,9 +1,10 @@
 import base64
 import io
 import os
+import re
 import uuid
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from fastapi import HTTPException, UploadFile
 from PIL import Image
@@ -18,6 +19,54 @@ from .image_defaults import (IMAGE_DISPLAY_MAX_EDGE_DEFAULT,
 
 def assets_dir() -> str:
     return os.getenv("ASSETS_DIR", "/assets")
+
+# Every stored photo is <image id>/<variant>.<ext>. Nothing else in the assets folder (such as
+# backups/) may be read, changed or deleted through an image path or id.
+_IMAGE_ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+_ASSET_PATH_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}/(thumb|display|original)\.(webp|jpg)")
+_VARIANTS = ("thumb", "display", "original")
+_EXT_MIME = {"webp": "image/webp", "jpg": "image/jpeg"}
+
+
+def photo_rel_path(rel_path: object) -> Optional[str]:
+    """The path with forward slashes (rows written on Windows have backslashes), or None when it
+    is not a photo path that Stowge writes."""
+    rel = str(rel_path or "").replace("\\", "/")
+    return rel if _ASSET_PATH_RE.fullmatch(rel) else None
+
+
+def asset_abs_path(rel_path: object) -> Optional[str]:
+    """Absolute path of a stored photo file, or None when the path is not one Stowge writes."""
+    rel = photo_rel_path(rel_path)
+    if not rel:
+        return None
+    base = os.path.realpath(assets_dir())
+    abs_path = os.path.realpath(os.path.join(base, rel))
+    return abs_path if abs_path.startswith(base + os.sep) else None
+
+
+def find_stored_image(image_id: object) -> Optional[Dict]:
+    """Describe an uploaded photo from the files on disk, so clients only need to send its id."""
+    if not isinstance(image_id, str) or not _IMAGE_ID_RE.fullmatch(image_id):
+        return None
+    found: Dict[str, str] = {}
+    for variant in _VARIANTS:
+        for ext in _EXT_MIME:
+            rel = f"{image_id}/{variant}.{ext}"
+            abs_path = asset_abs_path(rel)
+            if abs_path and os.path.isfile(abs_path):
+                found[variant] = rel
+                break
+    if "thumb" not in found or "display" not in found:
+        return None
+    return {
+        "id": image_id,
+        "path_thumb": found["thumb"],
+        "path_display": found["display"],
+        "path_original": found.get("original"),
+        "mime": _EXT_MIME[found["display"].rsplit(".", 1)[1]],
+    }
+
 
 # AI identify settings — fixed, optimised for token efficiency.
 # Always JPEG; sized to match client-side pre-resize so the backend
@@ -63,7 +112,7 @@ def _save_variant(img: Image.Image, max_edge: int, quality: int, folder: str, fi
         img2.save(out, format="JPEG", quality=quality, optimize=True)
 
     out.seek(0)
-    rel_path = os.path.join(folder, f"{filename}.{ext}")
+    rel_path = f"{folder}/{filename}.{ext}"
     abs_path = os.path.join(assets_dir(), rel_path)
     os.makedirs(os.path.dirname(abs_path), exist_ok=True)
     with open(abs_path, "wb") as f:
@@ -147,13 +196,10 @@ def process_for_identify(files: List[UploadFile], max_edge: int = _AI_MAX_EDGE, 
 def b64_from_stored_paths(rel_paths: List[str], max_edge: int = _AI_MAX_EDGE, quality: int = _AI_QUALITY) -> List[str]:
     """Read stored image files by relative path, resize and return as JPEG base64 strings."""
     b64_images: List[str] = []
-    base = assets_dir()
 
     for rel in rel_paths:
-        if not rel:
-            continue
-        abs_path = os.path.join(base, rel)
-        if not os.path.exists(abs_path):
+        abs_path = asset_abs_path(rel)
+        if not abs_path or not os.path.exists(abs_path):
             continue
         try:
             with open(abs_path, "rb") as fh:
@@ -176,8 +222,8 @@ def b64_from_stored_paths(rel_paths: List[str], max_edge: int = _AI_MAX_EDGE, qu
     return b64_images
 
 def resolve_path(rel_path: str) -> str:
-    abs_path = os.path.join(assets_dir(), rel_path)
-    if not os.path.exists(abs_path):
+    abs_path = asset_abs_path(rel_path)
+    if not abs_path or not os.path.exists(abs_path):
         raise HTTPException(status_code=404, detail="File missing")
     return abs_path
 
@@ -193,14 +239,11 @@ def cleanup_asset_paths(paths: List[str]) -> int:
     rel_dirs = set()
 
     for rel in paths:
-        if not rel:
+        abs_path = asset_abs_path(rel)
+        if not abs_path:
             continue
 
-        rel_path = str(rel)
-        abs_path = os.path.join(base_assets_dir, rel_path)
-        rel_dir = os.path.dirname(rel_path)
-        if rel_dir:
-            rel_dirs.add(rel_dir)
+        rel_dirs.add(os.path.basename(os.path.dirname(abs_path)))
 
         try:
             if os.path.exists(abs_path):
@@ -222,30 +265,12 @@ def cleanup_asset_paths(paths: List[str]) -> int:
 
 
 def delete_stored_images(image_ids: List[str]) -> int:
-    ensure_assets_dir()
-    base_assets_dir = assets_dir()
+    """Delete uploaded photos by id. Ids that are not photo folders are ignored."""
     deleted = 0
-
     for image_id in set(image_ids):
-        folder = os.path.join(base_assets_dir, image_id)
-        if not os.path.isdir(folder):
+        if not _IMAGE_ID_RE.fullmatch(image_id):
             continue
-
-        rel_paths: List[str] = []
-        for root, _dirs, files in os.walk(folder):
-            for fname in files:
-                abs_path = os.path.join(root, fname)
-                rel_path = os.path.relpath(abs_path, base_assets_dir).replace("\\", "/")
-                rel_paths.append(rel_path)
-
-        cleanup_asset_paths(rel_paths)
-
-        try:
-            if os.path.isdir(folder) and not os.listdir(folder):
-                os.rmdir(folder)
-        except Exception:
-            pass
-
-        deleted += 1
-
+        rel_paths = [f"{image_id}/{variant}.{ext}" for variant in _VARIANTS for ext in _EXT_MIME]
+        if cleanup_asset_paths(rel_paths):
+            deleted += 1
     return deleted

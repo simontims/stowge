@@ -8,7 +8,7 @@ def location_image_variant_paths(image_path: str | None) -> tuple[str, str, str]
     """
     if not image_path:
         return ()
-    display_path = str(image_path)
+    display_path = str(image_path).replace("\\", "/")
     thumb_path = display_path.replace("/display.", "/thumb.")
     original_path = display_path.replace("/display.", "/original.")
     return (display_path, thumb_path, original_path)

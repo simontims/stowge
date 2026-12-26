@@ -20,10 +20,10 @@ from ..db import get_db
 from ..helpers.events import publish_inventory_change
 from ..helpers.serializers import signed_image_url, variant_rel
 from ..image_signing import verify as verify_image
-from ..images import (DEFAULT_IMAGE_CONFIG, ImageConfig, assets_dir,
-                      cleanup_asset_paths,
-                      delete_stored_images, process_and_store, resolve_path)
-from ..models import ImageSettings, Part, PartImage, User
+from ..images import (DEFAULT_IMAGE_CONFIG, ImageConfig, asset_abs_path,
+                      cleanup_asset_paths, delete_stored_images,
+                      process_and_store, resolve_path)
+from ..models import ImageSettings, Location, Part, PartImage, User
 
 router = APIRouter()
 
@@ -32,6 +32,14 @@ router = APIRouter()
 # ---------------------------------------------------------------------------
 
 _image_config_cache: ImageConfig | None = None
+
+
+def photos_in_use(db: Session, image_ids: list[str]) -> set[str]:
+    """The ids in ``image_ids`` that already belong to an item (deleted ones too) or a location."""
+    used = {row[0] for row in db.query(PartImage.id).filter(PartImage.id.in_(image_ids)).all()}
+    for paths in db.query(Location.photo_path, Location.icon_path).all():
+        used.update(str(path).replace("\\", "/").split("/", 1)[0] for path in paths if path)
+    return used.intersection(image_ids)
 
 
 def get_image_config(db: Session) -> ImageConfig:
@@ -167,12 +175,13 @@ def discard_images(
     me: User = Depends(current_user),
 ):
     raw_ids = payload.get("image_ids") or []
+    if not isinstance(raw_ids, list) or not all(isinstance(raw_id, str) for raw_id in raw_ids):
+        raise HTTPException(status_code=400, detail="image_ids must be a list of ids")
     image_ids = [str(i).strip() for i in raw_ids if str(i).strip()]
     if not image_ids:
         return {"requested": 0, "deleted": 0, "skipped_linked": 0}
 
-    linked_rows = db.query(PartImage.id).filter(PartImage.id.in_(image_ids)).all()
-    linked_ids = {row[0] for row in linked_rows}
+    linked_ids = photos_in_use(db, image_ids)
     deletable_ids = [image_id for image_id in image_ids if image_id not in linked_ids]
 
     deleted = delete_stored_images(deletable_ids)
@@ -286,8 +295,8 @@ def rotate_image(
     for rel_path in [img.path_thumb, img.path_display, img.path_original]:
         if not rel_path:
             continue
-        abs_path = os.path.join(assets_dir(), rel_path)
-        if not os.path.exists(abs_path):
+        abs_path = asset_abs_path(rel_path)
+        if not abs_path or not os.path.exists(abs_path):
             continue
         pil_img = PILImage.open(abs_path)
         for op in ops:

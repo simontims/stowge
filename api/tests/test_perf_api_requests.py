@@ -242,11 +242,12 @@ def test_hashed_assets_get_immutable_cache_control(isolated_client, tmp_path, mo
 def test_image_endpoint_cache_headers_and_304(isolated_client, isolated_db, tmp_path, monkeypatch):
     monkeypatch.setenv("ASSETS_DIR", str(tmp_path))
     monkeypatch.setenv("IMAGE_URL_SECRET", "perf-secret")
-    (tmp_path / "t.webp").write_bytes(b"RIFFxxxxWEBP" * 10)
+    (tmp_path / "photo").mkdir()
+    (tmp_path / "photo" / "thumb.webp").write_bytes(b"RIFFxxxxWEBP" * 10)
     cookies = auth_cookies_isolated(isolated_db, "perf-img@example.com", role="admin")
     _seed_items(isolated_db, 1)
     db = isolated_db()
-    db.query(PartImage).update({"path_thumb": "t.webp"})
+    db.query(PartImage).update({"path_thumb": "photo/thumb.webp"})
     db.commit()
     db.close()
     url = isolated_client.get("/api/items", cookies=cookies).json()[0]["thumb"]
@@ -264,15 +265,16 @@ def test_image_endpoint_cache_headers_and_304(isolated_client, isolated_db, tmp_
 def _image_setup(isolated_client, isolated_db, tmp_path, monkeypatch, email, real_image=False):
     monkeypatch.setenv("ASSETS_DIR", str(tmp_path))
     monkeypatch.setenv("IMAGE_URL_SECRET", "perf-secret")
+    (tmp_path / "photo").mkdir()
     if real_image:
         from PIL import Image
-        Image.effect_noise((64, 32), 80).convert("RGB").save(tmp_path / "t.webp", format="WEBP")
+        Image.effect_noise((64, 32), 80).convert("RGB").save(tmp_path / "photo" / "thumb.webp", format="WEBP")
     else:
-        (tmp_path / "t.webp").write_bytes(b"RIFFxxxxWEBP" * 10)
+        (tmp_path / "photo" / "thumb.webp").write_bytes(b"RIFFxxxxWEBP" * 10)
     cookies = auth_cookies_isolated(isolated_db, email, role="admin")
     _seed_items(isolated_db, 1)
     db = isolated_db()
-    db.query(PartImage).update({"path_thumb": "t.webp"})
+    db.query(PartImage).update({"path_thumb": "photo/thumb.webp"})
     db.commit()
     image_id = db.query(PartImage).first().id
     db.close()

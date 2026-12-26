@@ -1,5 +1,6 @@
 import io
 import json
+import logging
 import os
 import shutil
 import sqlite3
@@ -13,7 +14,10 @@ from sqlalchemy.orm import Session
 
 from .asset_paths import location_image_variant_paths, location_photo_variant_paths
 from .datetime_utils import utc_now_iso
+from .images import photo_rel_path
 from .models import Location, PartImage
+
+logger = logging.getLogger(__name__)
 
 BACKUP_MANIFEST_VERSION = 1
 REQUIRED_MANIFEST_KEYS = {
@@ -86,28 +90,28 @@ def temp_root(backups_root: str) -> str:
 
 
 
-def _safe_rel(rel_path: str) -> str:
-    rel = str(rel_path).replace("\\", "/").strip("/")
-    if not rel or rel.startswith("../") or "/../" in rel:
-        raise BackupError("Invalid relative asset path", code="invalid_relative_asset_path")
-    return rel
-
-
-
 def gather_referenced_assets(db: Session) -> set[str]:
     tracked: set[str] = set()
+
+    def track(path: object) -> None:
+        rel = photo_rel_path(path)
+        if rel:
+            tracked.add(rel)
+        else:
+            logger.warning("Backup skipped an image path that is not a Stowge photo")
+
     for (pt, pd, po) in db.query(PartImage.path_thumb, PartImage.path_display, PartImage.path_original).all():
         for p in (pt, pd, po):
             if p:
-                tracked.add(_safe_rel(str(p)))
+                track(p)
 
     for (photo_path,) in db.query(Location.photo_path).filter(Location.photo_path.isnot(None)).all():
         for rel in location_photo_variant_paths(photo_path):
-            tracked.add(_safe_rel(rel))
+            track(rel)
 
     for (icon_path,) in db.query(Location.icon_path).filter(Location.icon_path.isnot(None)).all():
         for rel in location_image_variant_paths(icon_path):
-            tracked.add(_safe_rel(rel))
+            track(rel)
 
     return tracked
 
