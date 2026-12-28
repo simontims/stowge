@@ -12,9 +12,9 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from .asset_paths import location_image_variant_paths, location_photo_variant_paths
+from .asset_paths import location_image_variant_paths
 from .datetime_utils import utc_now_iso
-from .images import photo_rel_path
+from .images import asset_abs_path, photo_rel_path
 from .models import Location, PartImage
 
 logger = logging.getLogger(__name__)
@@ -105,13 +105,18 @@ def gather_referenced_assets(db: Session) -> set[str]:
             if p:
                 track(p)
 
-    for (photo_path,) in db.query(Location.photo_path).filter(Location.photo_path.isnot(None)).all():
-        for rel in location_photo_variant_paths(photo_path):
-            track(rel)
-
-    for (icon_path,) in db.query(Location.icon_path).filter(Location.icon_path.isnot(None)).all():
-        for rel in location_image_variant_paths(icon_path):
-            track(rel)
+    for paths in db.query(Location.photo_path, Location.icon_path).all():
+        for path in paths:
+            if not path:
+                continue
+            display, thumb, original = location_image_variant_paths(path)
+            track(display)
+            track(thumb)
+            # A location only records the display file. The original is optional, so expect it
+            # only when it was stored: a missing file makes the backup impossible to restore.
+            original_file = asset_abs_path(original)
+            if original_file and os.path.isfile(original_file):
+                track(original)
 
     return tracked
 
