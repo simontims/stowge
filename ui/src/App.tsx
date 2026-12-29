@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -7,10 +7,11 @@ import { AppShell } from "./components/layout/AppShell";
 import { ItemsPage } from "./pages/ItemsPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { LoginPage } from "./pages/LoginPage";
-import { UNAUTHORIZED_EVENT, OFFLINE_EVENT, apiRequest } from "./lib/api";
+import { OFFLINE_EVENT, RECONNECTED_EVENT, UNAUTHORIZED_EVENT, apiRequest, setConnectionRecovery } from "./lib/api";
 import { useTheme } from "./lib/theme";
 import { type CurrentUser } from "./lib/types";
 import { UserContext } from "./lib/UserContext";
+import { ConnectionLostBanner } from "./components/layout/ConnectionLostBanner";
 import { ConnectionLostOverlay } from "./components/layout/ConnectionLostOverlay";
 import { WelcomeModal } from "./components/onboarding/welcome/WelcomeModal";
 import { WelcomeTour } from "./components/onboarding/welcome/WelcomeTour";
@@ -59,6 +60,12 @@ export function resolvePostLoginRoute(user: CurrentUser): string {
   return "/items";
 }
 
+const HEALTH_CHECK_INTERVAL_MS = 5000;
+/** A phone that lost its Wi-Fi can leave a request hanging instead of failing it. */
+const HEALTH_CHECK_TIMEOUT_MS = 8000;
+/** One failed check is often a blip, so the banner waits for a second failure in a row. */
+const FAILURES_BEFORE_OFFLINE = 2;
+
 /** Keeps one failed page from blanking the app, and tries again when the user navigates elsewhere. */
 function RouteBoundary({ children }: { children: ReactNode }) {
   const location = useLocation();
@@ -69,6 +76,12 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  // The first session check could not reach the server: there is no page to keep yet.
+  const [startFailed, setStartFailed] = useState(false);
+  const startFailedRef = useRef(false);
+  // The session ended while a page was open. The page stays mounted under the sign-in screen.
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const signInWaiters = useRef<(() => void)[]>([]);
   const [showWelcome, setShowWelcome] = useState(false);
   const [tourRunning, setTourRunning] = useState(false);
   const toastTheme = useTheme();
@@ -94,98 +107,139 @@ export default function App() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Probe the session on mount to determine initial auth state.
+  // Find out who is signed in. Runs on mount, and again if the server could not be reached then.
+  async function checkSession() {
+    let failed = false;
+    try {
+      const res = await fetch("/api/me", { credentials: "include" });
+      if (res.ok) {
+        const me = (await res.json()) as CurrentUser;
+        setCurrentUser(me);
+        startWelcomeIfNeeded(me);
+      }
+      failed = [502, 503, 504].includes(res.status);
+    } catch {
+      failed = true;
+    }
+    startFailedRef.current = failed;
+    setStartFailed(failed);
+    setAuthChecked(true);
+  }
+
   useEffect(() => {
-    fetch("/api/me", { credentials: "include" })
-      .then(async (res) => {
-        if (res.ok) {
-          const me = (await res.json()) as CurrentUser;
-          setCurrentUser(me);
-          startWelcomeIfNeeded(me);
-        }
-        setAuthChecked(true);
-      })
-      .catch(() => {
-        setAuthChecked(true);
-      });
+    void checkSession();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Mid-session 401 on any apiRequest() fires this event → show LoginPage
+  // Mid-session 401 on any apiRequest() fires this event → sign-in screen over the page
   useEffect(() => {
-    const handler = () => setCurrentUser(null);
+    const handler = () => setSessionExpired(true);
     window.addEventListener(UNAUTHORIZED_EVENT, handler);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler);
   }, []);
 
+  // Watch the connection. The page is never replaced or reloaded: it may hold unsaved work.
   useEffect(() => {
     let cancelled = false;
     let probeInFlight = false;
+    let failures = 0;
+    let wasOffline = false;
+    let serverWaiters: (() => void)[] = [];
 
-    const checkServerHealth = async () => {
-      if (cancelled || probeInFlight) {
-        return;
-      }
-
-      probeInFlight = true;
-      try {
-        const res = await fetch("/healthz", {
-          cache: "no-store",
-          headers: {
-            "Cache-Control": "no-cache",
-          },
-        });
-
-        if (cancelled) {
-          return;
-        }
-
-        if (res.ok) {
-          setIsOffline((current) => {
-            if (current) {
-              window.location.reload();
-              return current;
-            }
-            return false;
-          });
-          return;
-        }
-
+    const noteFailure = () => {
+      failures += 1;
+      if (failures >= FAILURES_BEFORE_OFFLINE) {
+        wasOffline = true;
         setIsOffline(true);
-      } catch {
-        if (!cancelled) {
-          setIsOffline(true);
-        }
-      } finally {
-        probeInFlight = false;
       }
     };
 
-    const intervalId = window.setInterval(() => {
-      void checkServerHealth();
-    }, 5000);
+    const noteSuccess = () => {
+      failures = 0;
+      setIsOffline(false);
+      if (startFailedRef.current) void checkSession();
+      const waiting = serverWaiters;
+      serverWaiters = [];
+      waiting.forEach((resume) => resume());
+      if (wasOffline) {
+        wasOffline = false;
+        window.dispatchEvent(new Event(RECONNECTED_EVENT));
+      }
+    };
+
+    const checkServerHealth = async () => {
+      if (cancelled || probeInFlight) return;
+
+      probeInFlight = true;
+      const timeout = new AbortController();
+      const timeoutId = window.setTimeout(() => timeout.abort(), HEALTH_CHECK_TIMEOUT_MS);
+      let healthy = false;
+      try {
+        const res = await fetch("/healthz", {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" },
+          signal: timeout.signal,
+        });
+        healthy = res.ok;
+      } catch {
+        // Unreachable, or no answer in time.
+      } finally {
+        window.clearTimeout(timeoutId);
+        probeInFlight = false;
+      }
+      if (cancelled) return;
+      if (healthy) noteSuccess();
+      else noteFailure();
+    };
+
+    const intervalId = window.setInterval(() => void checkServerHealth(), HEALTH_CHECK_INTERVAL_MS);
 
     const handleOffline = () => {
-      setIsOffline(true);
+      // Several requests failing together are one blip; the check that follows decides.
+      failures = Math.max(failures, 1);
       void checkServerHealth();
     };
 
     window.addEventListener(OFFLINE_EVENT, handleOffline);
+    setConnectionRecovery({
+      server: () =>
+        new Promise((resolve) => {
+          serverWaiters.push(resolve);
+          void checkServerHealth();
+        }),
+      signIn: () => new Promise((resolve) => signInWaiters.current.push(resolve)),
+    });
     void checkServerHealth();
 
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
       window.removeEventListener(OFFLINE_EVENT, handleOffline);
+      setConnectionRecovery(null);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function handleLogin(user: CurrentUser) {
-    const destination = resolvePostLoginRoute(user);
-    window.history.replaceState(null, "", destination);
-    startWelcomeIfNeeded(user);
+    const waiting = signInWaiters.current;
+    signInWaiters.current = [];
+    const sameUserIsBack = sessionExpired && currentUser?.id === user.id;
+    setSessionExpired(false);
     setCurrentUser(user);
     setAuthChecked(true);
+
+    if (sameUserIsBack) {
+      // Carry on with the page as it was left.
+      waiting.forEach((resume) => resume());
+      window.dispatchEvent(new Event(RECONNECTED_EVENT));
+      return;
+    }
+
+    // Someone else, or a fresh start: the router is keyed by user, so no page of the previous user
+    // stays, and requests that waited for that user are dropped.
+    window.history.replaceState(null, "", resolvePostLoginRoute(user));
+    setTourRunning(false);
+    startWelcomeIfNeeded(user);
   }
 
   /** Record the welcome flow as seen. Hidden locally first, so a failed request can't trap anyone behind it. */
@@ -228,10 +282,12 @@ export default function App() {
     } catch {
       // Best-effort: clear local state regardless.
     }
+    signInWaiters.current = [];
+    setSessionExpired(false);
     setCurrentUser(null);
   }
 
-  if (isOffline) {
+  if (startFailed) {
     return <ConnectionLostOverlay />;
   }
 
@@ -244,12 +300,24 @@ export default function App() {
   }
 
   if (!currentUser) {
-    return <LoginPage onLogin={handleLogin} />;
+    return (
+      <>
+        {isOffline && <ConnectionLostBanner />}
+        <LoginPage onLogin={handleLogin} />
+      </>
+    );
   }
 
   return (
     <UserContext.Provider value={{ currentUser, setCurrentUser }}>
-      <BrowserRouter>
+      {isOffline && <ConnectionLostBanner />}
+      {sessionExpired && (
+        <div role="dialog" aria-modal="true" aria-label="Sign in" className="fixed inset-0 z-[2000] overflow-y-auto bg-canvas">
+          <LoginPage onLogin={handleLogin} notice="Your session has ended. Sign in to carry on where you left off." />
+        </div>
+      )}
+      <BrowserRouter key={currentUser.id}>
+        <div inert={sessionExpired}>
         <AppShell onLogout={handleLogout}>
         <LegacyLinkUpgrade>
         <RouteBoundary>
@@ -278,6 +346,7 @@ export default function App() {
         </RouteBoundary>
         </LegacyLinkUpgrade>
       </AppShell>
+      </div>
       <Toaster
         position={isMobileToastViewport ? "top-center" : "bottom-right"}
         // Sonner's default for top-center is up only; on a phone a sideways swipe is the natural one.
@@ -294,7 +363,7 @@ export default function App() {
       <WhatsNewHost
         user={currentUser}
         onUserChange={setCurrentUser}
-        suppress={showWelcome || tourRunning}
+        suppress={showWelcome || tourRunning || sessionExpired}
       />
       </BrowserRouter>
     </UserContext.Provider>

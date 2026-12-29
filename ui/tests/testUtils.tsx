@@ -60,7 +60,7 @@ export interface RecordedCall {
 type Handler = unknown | ((call: RecordedCall) => unknown);
 
 /** Mock fetch by "METHOD /path" (query string ignored in the key, kept in `path`). A handler can be a
- *  value (JSON) or a function of the call. Unknown routes answer 404 so a stray request is visible. */
+ *  value (JSON or a Response) or a function of the call. Unknown routes answer 404 so a stray request is visible. */
 export function mockApi(routes: Record<string, Handler>) {
   const calls: RecordedCall[] = [];
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -82,6 +82,7 @@ export function mockApi(routes: Record<string, Handler>) {
     }
     const handler = routes[key];
     const value = typeof handler === "function" ? (handler as (c: RecordedCall) => unknown)(call) : handler;
+    if (value instanceof Response) return value;
     return new Response(JSON.stringify(value), { status: 200 });
   });
   return { calls, spy, find: (method: string, path: string) => calls.filter((c) => c.method === method && c.path.split("?")[0] === path) };
