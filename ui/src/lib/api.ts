@@ -1,9 +1,32 @@
 import type { CurrentUser } from "./types";
 
 /** Custom DOM event fired whenever a request returns 401. App.tsx listens to
- *  this to clear user state and show the LoginPage. */
+ *  this to show the sign-in screen over the page. */
 export const UNAUTHORIZED_EVENT = "stowge:unauthorized";
 export const OFFLINE_EVENT = "stowge:offline";
+/** Fired after the server was unreachable, or the session had ended, and all is well again. Pages
+ *  stay open through both, so anything that may have missed changes refreshes on this. */
+export const RECONNECTED_EVENT = "stowge:reconnected";
+
+class ServerUnreachableError extends Error {}
+class SignedOutError extends Error {}
+
+/** How to wait for a problem to pass. The app sets this; without it a failed GET just throws. */
+export interface ConnectionRecovery {
+  /** Resolves when the server answers again. */
+  server: () => Promise<void>;
+  /** Resolves when the same user has signed in again. */
+  signIn: () => Promise<void>;
+}
+
+let recovery: ConnectionRecovery | null = null;
+
+export function setConnectionRecovery(next: ConnectionRecovery | null): void {
+  recovery = next;
+}
+
+/** Stops a GET that keeps failing while the server is otherwise healthy. */
+const MAX_GET_ATTEMPTS = 3;
 
 export type { CurrentUser };
 
@@ -29,7 +52,7 @@ function isNetworkFailure(err: unknown): boolean {
  *  handles 401 globally by dispatching UNAUTHORIZED_EVENT. */
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isMutation = (init.method ?? "GET").toUpperCase() !== "GET";
-  if (!isMutation) return sendRequest<T>(path, init);
+  if (!isMutation) return sendGet<T>(path, init);
   // A GET started after a mutation must never join a GET that began before it (it could return
   // pre-mutation data), so forget in-flight GETs both before sending and once the mutation settles.
   inFlightGets.clear();
@@ -37,6 +60,22 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     return await sendRequest<T>(path, init);
   } finally {
     inFlightGets.clear();
+  }
+}
+
+/** A GET is safe to repeat, so it waits out a lost connection or an ended session and then tries
+ *  again: the page keeps what it shows instead of failing. Changes are never repeated by themselves,
+ *  because the first one may have reached the server; those throw, and the user decides. */
+async function sendGet<T>(path: string, init: RequestInit): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await sendRequest<T>(path, init);
+    } catch (err) {
+      if (!recovery || attempt >= MAX_GET_ATTEMPTS) throw err;
+      if (err instanceof ServerUnreachableError) await recovery.server();
+      else if (err instanceof SignedOutError) await recovery.signIn();
+      else throw err;
+    }
   }
 }
 
@@ -52,7 +91,7 @@ async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
   } catch (err) {
     if (isNetworkFailure(err)) {
       window.dispatchEvent(new Event(OFFLINE_EVENT));
-      throw new Error("Cannot reach the Stowge server right now. Check that it is running, then try again.");
+      throw new ServerUnreachableError("Cannot reach the Stowge server right now. Check that it is running, then try again.");
     }
     throw err;
   }
@@ -69,12 +108,12 @@ async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
   }
 
   if (res.status === 401) {
-    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT)); // → App.tsx shows LoginPage
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT)); // → App.tsx shows the sign-in screen
     const detail =
       typeof payload === "object" && payload && "detail" in payload
         ? String((payload as { detail: unknown }).detail)
         : "Session expired. Please sign in again.";
-    throw new Error(detail);
+    throw new SignedOutError(detail);
   }
 
   if (!res.ok) {
@@ -84,7 +123,7 @@ async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
     const isUpstreamError = res.status === 502 && hasDetail;
     if (!isUpstreamError && (res.status === 502 || res.status === 503 || res.status === 504)) {
       window.dispatchEvent(new Event(OFFLINE_EVENT));
-      throw new Error("Cannot reach the Stowge server right now. Check that it is running, then try again.");
+      throw new ServerUnreachableError("Cannot reach the Stowge server right now. Check that it is running, then try again.");
     }
 
     throw new Error(hasDetail ? String((payload as { detail: unknown }).detail) : `HTTP ${res.status}`);

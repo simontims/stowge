@@ -6,6 +6,8 @@ import { type CurrentUser } from "../lib/types";
 
 interface LoginPageProps {
   onLogin: (user: CurrentUser) => void;
+  /** Why the user is asked to sign in, when it isn't obvious. */
+  notice?: string;
 }
 
 type Mode = "checking" | "setup" | "login";
@@ -13,7 +15,7 @@ type Mode = "checking" | "setup" | "login";
 const INPUT_CLS =
   "w-full bg-canvas border border-border-strong rounded-md px-3 py-2 text-sm text-body outline-none focus:border-border-focus transition-colors";
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage({ onLogin, notice }: LoginPageProps) {
   const [mode, setMode] = useState<Mode>("checking");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -98,6 +100,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           <h2 className="text-sm font-semibold text-heading mb-1">
             {mode === "setup" ? "Welcome to Stowge" : "Sign in"}
           </h2>
+          {mode === "login" && notice && <p className="text-xs text-subtle mb-5">{notice}</p>}
           {mode === "setup" && (
           <p className="text-xs text-subtle mb-5">
             <>

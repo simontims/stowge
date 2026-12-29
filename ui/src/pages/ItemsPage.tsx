@@ -11,7 +11,7 @@ import { DataTable, type Column } from "../components/ui/DataTable";
 import { ItemDetailPanel } from "../components/ui/ItemDetailPanel";
 import { TablePaneLayout } from "../components/ui/TablePaneLayout";
 import { solidActionButtonClasses } from "../components/ui/buttonStyles";
-import { apiRequest } from "../lib/api";
+import { RECONNECTED_EVENT, apiRequest } from "../lib/api";
 import { MIN_NAME_LENGTH, minimumLengthMessage } from "../lib/constraints";
 import { buildCenteredExcerpt, splitMatchSegments } from "../lib/itemSearch";
 import { useBeforeUnload } from "../lib/useBeforeUnload";
@@ -433,7 +433,7 @@ export function ItemsPage() {
   }, [location.pathname, location.search, location.state, navigate]);
 
   useEffect(() => {
-    const source = new EventSource("/api/events/items");
+    let source: EventSource;
 
     const onItemsChanged = (event: Event) => {
       if (skipNextItemsChangedRef.current > 0) {
@@ -474,17 +474,36 @@ export function ItemsPage() {
       }, ITEMS_SSE_DEBOUNCE_MS);
     };
 
-    source.addEventListener("items_changed", onItemsChanged);
-    source.onerror = () => {
-      // Keep page usable if stream is unavailable; manual refresh still works.
+    const connect = () => {
+      source = new EventSource("/api/events/items");
+      source.addEventListener("items_changed", onItemsChanged);
+      source.onerror = () => {
+        // Keep page usable if stream is unavailable; manual refresh still works.
+      };
     };
 
+    const disconnect = () => {
+      source.removeEventListener("items_changed", onItemsChanged);
+      source.close();
+    };
+
+    // The browser gives up on a stream that was refused (signed out, server restarting), and changes
+    // made meanwhile were missed. An open item is left alone: it may have unsaved edits.
+    const onReconnected = () => {
+      disconnect();
+      connect();
+      void loadParts({ ...loadParamsRef.current, background: true });
+    };
+
+    connect();
+    window.addEventListener(RECONNECTED_EVENT, onReconnected);
+
     return () => {
+      window.removeEventListener(RECONNECTED_EVENT, onReconnected);
       if (sseReloadTimerRef.current !== null) {
         window.clearTimeout(sseReloadTimerRef.current);
       }
-      source.removeEventListener("items_changed", onItemsChanged);
-      source.close();
+      disconnect();
     };
   }, []);
 

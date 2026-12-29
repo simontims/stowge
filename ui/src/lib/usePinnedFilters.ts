@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { TAGS_NAV_UPDATED_EVENT, USER_NAV_PREFERENCES_UPDATED_EVENT } from "../config/nav";
-import { apiGetShared, apiRequest } from "./api";
+import { RECONNECTED_EVENT, apiGetShared, apiRequest } from "./api";
 import { UNTAGGED, reorderPinnedFilters, normalizeShortcutFilter, type ShortcutFilter } from "./shortcutFilters";
 import { useCurrentUser, useSetCurrentUser } from "./UserContext";
 import type { CurrentUser, Tag } from "./types";
@@ -44,10 +44,12 @@ export function usePinnedFilters() {
     const reload = () => void load();
     window.addEventListener(TAGS_NAV_UPDATED_EVENT, reload);
     window.addEventListener(USER_NAV_PREFERENCES_UPDATED_EVENT, reload);
+    window.addEventListener(RECONNECTED_EVENT, reload);
     return () => {
       active = false;
       window.removeEventListener(TAGS_NAV_UPDATED_EVENT, reload);
       window.removeEventListener(USER_NAV_PREFERENCES_UPDATED_EVENT, reload);
+      window.removeEventListener(RECONNECTED_EVENT, reload);
     };
   }, []);
 
