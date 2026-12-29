@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
 from fastapi import HTTPException, UploadFile
-from PIL import Image
+from PIL import Image, ImageOps
 
 from .image_defaults import (IMAGE_DISPLAY_MAX_EDGE_DEFAULT,
                              IMAGE_DISPLAY_QUALITY_DEFAULT,
@@ -97,6 +97,14 @@ def _mime_ext(output_format: str) -> Tuple[str, str]:
         return "image/webp", "webp"
     return "image/jpeg", "jpg"
 
+def _upright(img: Image.Image) -> Image.Image:
+    """Phones often store a photo sideways with a tag that says how to turn it. The tag is lost when
+    Stowge saves its own copies, so turn the pixels instead."""
+    try:
+        return ImageOps.exif_transpose(img)
+    except Exception:
+        return img  # Damaged photo details: keep the photo as it is.
+
 def _save_variant(img: Image.Image, max_edge: int, quality: int, folder: str, filename: str, output_format: str) -> Tuple[str, str, int, int]:
     img2 = img.copy()
     img2.thumbnail((max_edge, max_edge))
@@ -135,6 +143,7 @@ def process_and_store(files: List[UploadFile], config: ImageConfig = DEFAULT_IMA
         except Exception:
             raise HTTPException(status_code=400, detail=f"Invalid image: {f.filename}")
 
+        img = _upright(img)
         image_id = str(uuid.uuid4())
         folder = image_id
 
@@ -178,7 +187,7 @@ def process_for_identify(files: List[UploadFile], max_edge: int = _AI_MAX_EDGE, 
         except Exception:
             raise HTTPException(status_code=400, detail=f"Invalid image: {f.filename}")
 
-        img2 = img.copy()
+        img2 = _upright(img).copy()
         img2.thumbnail((max_edge, max_edge))
         if img2.mode in ("RGBA", "P"):
             img2 = img2.convert("RGB")
