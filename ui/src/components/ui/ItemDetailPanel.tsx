@@ -222,21 +222,21 @@ export function ItemDetailPanel({
                     )}
                     <button
                       onClick={() => showImage(activeImageIdx - 1)}
-                      className="absolute left-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-scrim/50 text-on-solid opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-scrim/70"
+                      className="absolute left-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-scrim/50 text-on-solid opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-scrim/70"
                       aria-label="Previous image"
                     >
                       <ChevronLeft size={18} />
                     </button>
                     <button
                       onClick={() => showImage(activeImageIdx + 1)}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-scrim/50 text-on-solid opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-scrim/70"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-scrim/50 text-on-solid opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-scrim/70"
                       aria-label="Next image"
                     >
                       <ChevronRight size={18} />
                     </button>
                     <div
                       aria-hidden="true"
-                      className="absolute top-2 right-2 rounded bg-scrim/60 px-1.5 py-0.5 text-xs font-medium text-on-solid opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                      className="absolute top-2 right-2 rounded bg-scrim/60 px-1.5 py-0.5 text-xs font-medium text-on-solid opacity-0 [@media(hover:none)]:opacity-100 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                     >
                       {activeImageIdx + 1} / {images.length}
                     </div>
@@ -264,7 +264,7 @@ export function ItemDetailPanel({
                       const imgId = images[activeImageIdx]?.id;
                       if (imgId) onRotateImage(imgId);
                     }}
-                    className="absolute bottom-2 right-2 p-1.5 rounded bg-scrim/60 text-on-solid hover:bg-scrim/80 transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                    className="absolute bottom-2 right-2 p-1.5 rounded bg-scrim/60 text-on-solid hover:bg-scrim/80 transition-colors opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
                     title="Rotate 90° clockwise"
                   >
                     <RotateCw size={14} />

@@ -956,16 +956,17 @@ export function EditPage() {
                         if (!deletingImageId) void handleDeleteImage(img.id);
                       }}
                       disabled={!!deletingImageId}
-                      className="absolute top-1.5 right-1.5 flex items-center gap-1 px-2 py-1 rounded bg-scrim/60 text-on-solid text-xs font-medium hover:bg-danger-600/80 disabled:bg-disabled-bg disabled:text-disabled-fg disabled:border-disabled-border disabled:cursor-not-allowed transition-colors opacity-0 group-hover:opacity-100"
+                      className="absolute top-1.5 right-1.5 [@media(hover:none)]:top-auto [@media(hover:none)]:right-auto [@media(hover:none)]:bottom-1.5 [@media(hover:none)]:left-1.5 flex items-center gap-1 px-2 py-1 rounded bg-scrim/60 text-on-solid text-xs font-medium hover:bg-danger-600/80 disabled:bg-disabled-bg disabled:text-disabled-fg disabled:border-disabled-border disabled:cursor-not-allowed transition-colors opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100"
                       title="Remove this image"
                     >
                       <Trash2 size={12} />
-                      {deletingImageId === img.id ? "Removing…" : "Remove"}
+                      {/* On a touch screen this is always visible, and the text would cover the button beside it. */}
+                      <span className="[@media(hover:none)]:sr-only">{deletingImageId === img.id ? "Removing…" : "Remove"}</span>
                     </button>
 
                     <button
                       onClick={() => handleRotateImage(img.id)}
-                      className="absolute bottom-1.5 right-1.5 flex items-center gap-1 px-2 py-1 rounded bg-scrim/60 text-on-solid text-xs font-medium hover:bg-scrim/80 transition-colors opacity-0 group-hover:opacity-100"
+                      className="absolute bottom-1.5 right-1.5 flex items-center gap-1 px-2 py-1 rounded bg-scrim/60 text-on-solid text-xs font-medium hover:bg-scrim/80 transition-colors opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100"
                       title="Rotate 90° clockwise"
                     >
                       <RotateCw size={12} />
