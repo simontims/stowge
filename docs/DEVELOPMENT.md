@@ -100,12 +100,8 @@ folder is anywhere else. Tests marked `isolated` are skipped unless
 `STOWGE_ISOLATED_TESTS=1` is set. Set it only in CI, or in a container with no host
 folders and no Docker socket.
 
-To run the linting and all API tests, `isolated` ones included, in a sealed container
-(needs Docker and Bash):
-
-```bash
-scripts/test-isolated.sh
-```
+`.safe-test.toml` holds the settings of the maintainer's own sealed test runner. You do not
+need it: CI runs every test, `isolated` ones included.
 
 Run UI checks from `ui/`:
 
