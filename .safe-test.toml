@@ -1,0 +1,29 @@
+# The same steps as CI. Run with: safe-test <suite>
+[suites.api]
+image = "python:3.11-slim"
+workdir = "api"
+setup_files = ["api/requirements.txt", "api/requirements-test.txt", "api/constraints.txt"]
+setup = ["pip install --no-cache-dir -r requirements.txt -r requirements-test.txt ruff"]
+test = "ruff check --config ruff.toml . && python -m pytest"
+env = { STOWGE_ISOLATED_TESTS = "1" }
+
+[suites.ui]
+image = "node:24-slim"
+workdir = "ui"
+setup_files = ["ui/package.json", "ui/package-lock.json"]
+setup = ["npm ci --ignore-scripts", "chown 1000:1000 node_modules"]
+test = "npm run lint && npm run build && npm run test"
+
+# The real API and the built UI in a real browser. Playwright picks the browser that fits package-lock.json.
+[suites.browser]
+image = "node:24-bookworm-slim"
+workdir = "ui"
+setup_files = ["ui/package.json", "ui/package-lock.json", "api/requirements.txt", "api/constraints.txt"]
+setup = [
+  "apt-get update && apt-get install -y --no-install-recommends python3-venv ca-certificates",
+  "python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r ../api/requirements.txt",
+  "npm ci --ignore-scripts && chown 1000:1000 node_modules",
+  "PLAYWRIGHT_BROWSERS_PATH=/opt/browsers npx playwright install --with-deps --only-shell chromium",
+]
+test = "npm run build && npm run test:e2e --"
+env = { PLAYWRIGHT_BROWSERS_PATH = "/opt/browsers", E2E_PYTHON = "/opt/venv/bin/python" }
