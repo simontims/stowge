@@ -12,7 +12,7 @@ image = "node:24-slim"
 workdir = "ui"
 setup_files = ["ui/package.json", "ui/package-lock.json"]
 setup = ["npm ci --ignore-scripts", "chown 1000:1000 node_modules"]
-test = "npm run lint && npm run build && npm run test"
+test = "npm run lint && npm run build -- --logLevel warn && npm run test --"
 
 # The real API and the built UI in a real browser. Playwright picks the browser that fits package-lock.json.
 [suites.browser]
@@ -25,5 +25,5 @@ setup = [
   "npm ci --ignore-scripts && chown 1000:1000 node_modules",
   "PLAYWRIGHT_BROWSERS_PATH=/opt/browsers npx playwright install --with-deps --only-shell chromium",
 ]
-test = "npm run build && npm run test:e2e --"
+test = "npm run build -- --logLevel warn && npm run test:e2e --"
 env = { PLAYWRIGHT_BROWSERS_PATH = "/opt/browsers", E2E_PYTHON = "/opt/venv/bin/python" }
