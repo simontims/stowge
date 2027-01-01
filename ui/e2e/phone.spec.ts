@@ -121,6 +121,7 @@ test("photos, a new tag and the next photo in a run", async ({ page, request }) 
   await expect(page.getByRole("button", { name: `Added ${name}` })).toBeVisible();
   await next.setFiles([photo]);
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: `Added ${name}` })).toHaveCount(0);
   await expect(page.getByRole("button", { name: `Remove tag ${tag}` })).toBeVisible();
 
   const [{ id }] = await findItems(request, name);

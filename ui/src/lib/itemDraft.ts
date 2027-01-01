@@ -58,7 +58,7 @@ export interface ItemDraftState {
   userId: string;
   draft: ItemDraft | null;
   pending: PendingSave[];
-  /** The last item added, until the user dismisses it. */
+  /** The last item added, until the user dismisses it or the next item has a photo. */
   added: { id: string; name: string } | null;
   /** Tags for every item in this run. */
   tagIds: string[];
@@ -176,10 +176,13 @@ export function startDraft(source: DraftSource): void {
 export function addDraftPhotos(files: File[], source: DraftSource): void {
   if (files.length === 0) return;
   const draft = state.draft ?? newDraft(source);
-  const added = files
+  const photos = files
     .slice(0, MAX_PHOTOS - draft.photos.length)
     .map((file) => ({ id: nextKey++, file, url: URL.createObjectURL(file) }));
-  set({ draft: { ...draft, source: draft.photos.length === 0 ? source : draft.source, photos: [...draft.photos, ...added] } });
+  set({
+    draft: { ...draft, source: draft.photos.length === 0 ? source : draft.source, photos: [...draft.photos, ...photos] },
+    added: null,
+  });
 }
 
 export function removeDraftPhoto(id: number): void {
@@ -365,7 +368,9 @@ async function runPending(row: PendingSave): Promise<void> {
   const without = () => state.pending.filter((other) => other.draft.key !== key);
   try {
     const added = await createItem(row);
-    if (state.pending.some((other) => other.draft.key === key)) set({ pending: without(), added });
+    if (state.pending.some((other) => other.draft.key === key)) {
+      set({ pending: without(), added: state.draft?.photos.length ? null : added });
+    }
   } catch {
     if (!state.pending.some((other) => other.draft.key === key)) return;
     set({ pending: state.pending.map((other) => (other.draft.key === key ? { ...other, failed: true } : other)) });

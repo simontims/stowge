@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import App from "../src/App";
@@ -161,11 +161,28 @@ describe("phone Add page: Save + add another", () => {
 
     give("Camera", photo("b.jpg"));
     await userEvent.type(await screen.findByLabelText("Name"), "Second");
+    expect(screen.queryByText("Added First")).toBeNull(); // the next item has begun
     await click("Save + add another");
     await screen.findByRole("button", { name: "Added Second" });
     expect(savedBodies(mock).map((body) => [body.name, body.tag_ids, body.location_id])).toEqual([
       ["First", ["t1"], "l1"], ["Second", ["t1"], "l1"],
     ]);
+  });
+
+  it("a save that ends after the next photo does not show the Added line", async () => {
+    let finish = (_: unknown) => {};
+    const mock = api({ "POST /api/items": () => new Promise((resolve) => { finish = resolve; }) });
+    await openAdd();
+    give("Camera", photo());
+    await userEvent.type(await screen.findByLabelText("Name"), "First");
+    await click("Save + add another");
+    await startAgain();
+    give("Camera", photo("b.jpg"));
+    await screen.findByLabelText("Name");
+    await waitFor(() => expect(savedBodies(mock)).toHaveLength(1));
+    await act(async () => finish({ id: "late" }));
+    await waitFor(() => expect(getItemDraft().pending).toHaveLength(0));
+    expect(screen.queryByText("Added First")).toBeNull();
   });
 
   it("after the gallery opens the gallery again", async () => {
