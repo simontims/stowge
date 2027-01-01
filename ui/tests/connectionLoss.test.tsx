@@ -9,6 +9,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 
 const BANNER = /Connection lost/;
 const ENDED = /Your session has ended/;
+const SIGNED_OUT = /You were signed out, so this did not go through/;
 
 let serverUp = true;
 let signedIn = true;
@@ -141,9 +142,23 @@ describe("the session ends", () => {
     expect(nameField()).toBe(field);
     expect(field.value).toBe("Red drill");
     expect(field.closest("[inert]")).toBeNull();
+    // The page says what to do now, not the server's "Not authenticated".
+    expect(screen.getByText(SIGNED_OUT)).toBeTruthy();
+    expect(screen.queryByText("Not authenticated")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mock.find("POST", "/api/items")).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByText(SIGNED_OUT)).toBeNull());
+  });
+
+  it("a wrong password still shows the server's answer on the sign-in form", async () => {
+    api({ "POST /api/login": () => new Response(JSON.stringify({ detail: "Invalid credentials" }), { status: 401 }) });
+    await enterItem("Red drill");
+    signedIn = false;
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await signInAs("a@example.com");
+    const dialog = screen.getByRole("dialog", { name: "Sign in" });
+    expect(await within(dialog).findByText("Invalid credentials")).toBeTruthy();
   });
 
   it("another person gets a fresh start", async () => {
