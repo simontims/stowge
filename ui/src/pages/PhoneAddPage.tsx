@@ -39,9 +39,7 @@ const FIELD =
 const LABEL = "mt-3.5 mb-1 block text-sm text-muted";
 const ICON_BUTTON = "grid size-12 shrink-0 place-items-center rounded-lg";
 
-const SOURCE_ICON = { camera: Camera, gallery: Images, none: Keyboard };
-
-/** How "Save and next" starts the next item: as this one was. */
+/** How "Save + add another" starts the next item: as this one was. */
 const nextSource = (draft: ItemDraft): DraftSource => (draft.photos.length > 0 ? draft.source : "none");
 
 export function PhoneAddPage() {
@@ -421,7 +419,7 @@ export function PhoneAddPage() {
 
             <footer className="shrink-0 border-t border-border bg-surface px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
               {draft.saveError && <p role="alert" className="mb-2 text-sm text-danger-300">{draft.saveError}</p>}
-              <div className="flex gap-2.5">
+              <div className="flex flex-wrap gap-2.5">{/* large text: one above the other */}
                 <button
                   type="button"
                   disabled={draft.saving}
@@ -435,10 +433,9 @@ export function PhoneAddPage() {
                   type="button"
                   disabled={draft.saving}
                   onClick={saveAndNext}
-                  className={`${solidActionButtonClasses("positive")} min-h-12 min-w-0 flex-1 justify-center px-4 !text-base !font-semibold`}
+                  className={`${solidActionButtonClasses("positive")} min-h-12 flex-auto justify-center px-4 !text-base !font-semibold`}
                 >
-                  <SourceIcon source={nextSource(draft)} />
-                  Save and next
+                  Save + add another
                 </button>
               </div>
             </footer>
@@ -533,11 +530,6 @@ export function PhoneAddPage() {
   );
 }
 
-function SourceIcon({ source }: { source: DraftSource }) {
-  const Icon = SOURCE_ICON[source];
-  return <Icon size={20} className="shrink-0" aria-hidden />;
-}
-
 function ProblemRow({ text, children }: { text: string; children: ReactNode }) {
   return (
     <div role="alert" className="mb-1 flex min-h-11 flex-wrap items-center gap-x-1 text-[15px] text-danger-300">
@@ -551,7 +543,7 @@ function ProblemAction({ onClick, children }: { onClick: () => void; children: R
   return <button type="button" onClick={onClick} className="min-h-11 px-2 font-semibold underline underline-offset-2">{children}</button>;
 }
 
-/** What the last "Save and next" saved. A tap opens it; a sideways swipe or the cross takes it away. */
+/** What the last "Save + add another" saved. A tap opens it; a sideways swipe or the cross takes it away. */
 function AddedRow({ name, onOpen }: { name: string; onOpen: () => void }) {
   const swipe = useSwipe({ onPrev: dismissAdded, onNext: dismissAdded });
   return (

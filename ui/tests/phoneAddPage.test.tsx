@@ -105,7 +105,7 @@ describe("phone Add page: saving", () => {
     expect(screen.getByRole("alert").textContent).toBe("Type a name first");
     await userEvent.type(nameField(), "x");
     expect(screen.queryByRole("alert")).toBeNull();
-    await click("Save and next");
+    await click("Save + add another");
     expect(screen.getByRole("alert").textContent).toMatch(/at least 2 characters/);
     expect(savedBodies(mock)).toEqual([]);
   });
@@ -132,14 +132,14 @@ describe("phone Add page: saving", () => {
     await userEvent.selectOptions(screen.getByLabelText("Status"), "confirmed");
     await userEvent.clear(screen.getByLabelText("Quantity"));
     await userEvent.type(screen.getByLabelText("Quantity"), "25");
-    await click("Save and next");
+    await click("Save + add another");
     await waitFor(() => expect(savedBodies(mock)).toHaveLength(1));
     expect(savedBodies(mock)[0]).toMatchObject({ name: "Screws", description: "M4", quantity: 25, status: "confirmed" });
     expect(screen.queryByLabelText("Quantity")).toBeNull(); // closed again for the next item
   });
 });
 
-describe("phone Add page: Save and next", () => {
+describe("phone Add page: Save + add another", () => {
   it("after a camera photo opens the camera again, and keeps tags and location", async () => {
     const mock = api();
     await openAdd("/add?tag=cables");
@@ -151,7 +151,7 @@ describe("phone Add page: Save and next", () => {
     await userEvent.type(await screen.findByLabelText("Name"), "First");
     const camera = vi.spyOn(screen.getByLabelText("Camera") as HTMLInputElement, "click");
     const gallery = vi.spyOn(screen.getByLabelText("Gallery") as HTMLInputElement, "click");
-    await click("Save and next");
+    await click("Save + add another");
     expect(camera).toHaveBeenCalledTimes(1);
     expect(gallery).not.toHaveBeenCalled();
     await startAgain();
@@ -161,7 +161,7 @@ describe("phone Add page: Save and next", () => {
 
     give("Camera", photo("b.jpg"));
     await userEvent.type(await screen.findByLabelText("Name"), "Second");
-    await click("Save and next");
+    await click("Save + add another");
     await screen.findByRole("button", { name: "Added Second" });
     expect(savedBodies(mock).map((body) => [body.name, body.tag_ids, body.location_id])).toEqual([
       ["First", ["t1"], "l1"], ["Second", ["t1"], "l1"],
@@ -174,7 +174,7 @@ describe("phone Add page: Save and next", () => {
     give("Gallery", photo());
     await userEvent.type(await screen.findByLabelText("Name"), "First");
     const gallery = vi.spyOn(screen.getByLabelText("Gallery") as HTMLInputElement, "click");
-    await click("Save and next");
+    await click("Save + add another");
     expect(gallery).toHaveBeenCalledTimes(1);
   });
 
@@ -185,7 +185,7 @@ describe("phone Add page: Save and next", () => {
     await click("No photo");
     expect(document.activeElement).toBe(nameField());
     await userEvent.type(nameField(), "First");
-    await click("Save and next");
+    await click("Save + add another");
     expect(nameField().value).toBe("");
     expect(document.activeElement).toBe(nameField());
     expect(camera).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe("phone Add page: Save and next", () => {
       }],
     ] as const) {
       await userEvent.type(nameField(), name);
-      await click("Save and next");
+      await click("Save + add another");
       await screen.findByRole("button", { name: `Added ${name}` });
       dismiss();
       expect(screen.queryByText(`Added ${name}`)).toBeNull();
@@ -217,7 +217,7 @@ describe("phone Add page: Save and next", () => {
     await openAdd();
     await click("No photo");
     await userEvent.type(nameField(), "First");
-    await click("Save and next");
+    await click("Save + add another");
     expect(await screen.findByText("“First” was not saved.")).toBeTruthy();
     expect(savedBodies(mock)).toHaveLength(1);
 
@@ -227,7 +227,7 @@ describe("phone Add page: Save and next", () => {
     await click("Edit");
     expect(nameField().value).toBe("First");
     expect(screen.queryByText("“First” was not saved.")).toBeNull();
-    await click("Save and next");
+    await click("Save + add another");
     await screen.findByText("“First” was not saved.");
 
     full = false;
@@ -300,7 +300,7 @@ describe("phone Add page: AI", () => {
     await waitFor(() => expect(nameField().value).toBe("Drill"));
   });
 
-  it("an answer that comes after Save and next does not touch the next item", async () => {
+  it("an answer that comes after Save + add another does not touch the next item", async () => {
     let answer!: (value: Response) => void;
     const mock = api();
     const original = mock.spy.getMockImplementation()!;
@@ -311,7 +311,7 @@ describe("phone Add page: AI", () => {
     await userEvent.type(await screen.findByLabelText("Name"), "Mine");
     await click("Identify with AI");
     await screen.findByText("Identifying…");
-    await click("Save and next");
+    await click("Save + add another");
     await startAgain();
     give("Camera", photo("b.jpg"));
     await screen.findByLabelText("Name");

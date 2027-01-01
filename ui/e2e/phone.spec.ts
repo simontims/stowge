@@ -51,11 +51,19 @@ test("items are added one after another without photos, and Back leaves in singl
   const first = unique("First in a run");
   await expect(name).toBeFocused();
   await name.fill(first);
-  for (const label of ["Discard", "Save", "Save and next"]) {
+  for (const label of ["Discard", "Save", "Save + add another"]) {
     await expect(page.getByRole("button", { name: label, exact: true })).toBeInViewport({ ratio: 1 });
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-  await page.getByRole("button", { name: "Save and next" }).tap();
+  const addAnother = page.getByRole("button", { name: "Save + add another" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const top = async (button: typeof save) => (await button.boundingBox())!.y;
+  expect(await top(addAnother)).toBe(await top(save)); // side by side
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  expect(await top(addAnother)).toBeGreaterThan(await top(save)); // large text: one above the other
+  expect(await addAnother.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await addAnother.tap();
   await expect(name).toHaveValue("");
   await expect(name).toBeFocused();
   const added = page.getByRole("button", { name: `Added ${first}` });
@@ -108,7 +116,7 @@ test("photos, a new tag and the next photo in a run", async ({ page, request }) 
   const name = unique("With photos");
   await page.getByLabel("Name", { exact: true }).fill(name);
   chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Save and next" }).tap();
+  await page.getByRole("button", { name: "Save + add another" }).tap();
   const next = await chooser; // the gallery again
   await expect(page.getByRole("button", { name: `Added ${name}` })).toBeVisible();
   await next.setFiles([photo]);

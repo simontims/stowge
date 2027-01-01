@@ -6,11 +6,11 @@ import { resizeImage } from "./resizeImage";
 
 /**
  * The item being added on a phone. It lives outside the page, so going to another page and back does
- * not lose it, and "Save and next" can finish saving while the camera is open. It is kept in memory
+ * not lose it, and "Save + add another" can finish saving while the camera is open. It is kept in memory
  * only, for one user at a time.
  */
 
-/** How the item was started. "Save and next" starts the next one the same way. */
+/** How the item was started. "Save + add another" starts the next one the same way. */
 export type DraftSource = "camera" | "gallery" | "none";
 
 export interface DraftPhoto {
@@ -46,7 +46,7 @@ export interface ItemDraft {
   saveError: string;
 }
 
-/** An item that "Save and next" is saving, or could not save. */
+/** An item that "Save + add another" is saving, or could not save. */
 export interface PendingSave {
   draft: ItemDraft;
   tagIds: string[];
