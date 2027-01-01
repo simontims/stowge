@@ -8,6 +8,8 @@ import { ItemsPage } from "./pages/ItemsPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { LoginPage } from "./pages/LoginPage";
 import { OFFLINE_EVENT, RECONNECTED_EVENT, UNAUTHORIZED_EVENT, apiRequest, setConnectionRecovery } from "./lib/api";
+import { claimItemDraft, resetItemDraft, useUnsavedItemDraft } from "./lib/itemDraft";
+import { useBeforeUnload } from "./lib/useBeforeUnload";
 import { useTheme } from "./lib/theme";
 import { type CurrentUser } from "./lib/types";
 import { UserContext } from "./lib/UserContext";
@@ -88,6 +90,13 @@ export default function App() {
   const [isMobileToastViewport, setIsMobileToastViewport] = useState<boolean>(
     () => (typeof window !== "undefined" ? window.innerWidth < 768 : false)
   );
+
+  // An item being added on a phone outlives its page, but not its user or the tab.
+  useBeforeUnload(useUnsavedItemDraft());
+  const userId = currentUser?.id;
+  useEffect(() => {
+    if (userId) claimItemDraft(userId);
+  }, [userId]);
 
   function startWelcomeIfNeeded(user: CurrentUser) {
     if (!needsWelcome(user)) {
@@ -283,6 +292,7 @@ export default function App() {
       // Best-effort: clear local state regardless.
     }
     signInWaiters.current = [];
+    resetItemDraft();
     setSessionExpired(false);
     setCurrentUser(null);
   }

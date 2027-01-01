@@ -9,73 +9,30 @@ import { toast } from "sonner";
 import { PageHeader } from "../components/ui/PageHeader";
 import { PhotoCapture } from "../components/ui/PhotoCapture";
 import { solidActionButtonClasses } from "../components/ui/buttonStyles";
+import {
+  MAX_PHOTOS,
+  type AddPageBootstrapResponse,
+  type DiscardImagesResponse,
+  type IdentifyCandidate,
+  type IdentifyResponse,
+  type LlmOption,
+  type StoreImagesResponse,
+} from "../lib/addItem";
 import { apiRequest } from "../lib/api";
 import { MIN_NAME_LENGTH, minimumLengthMessage } from "../lib/constraints";
 import { buildLocationDisplayLabel } from "../lib/locationHierarchy";
 import { resizeImage } from "../lib/resizeImage";
 import { useNumericField } from "../hooks/useNumericField";
-import { useCurrentUser, useSetCurrentUser } from "../lib/UserContext";
-import { type AiHint, type CurrentUser, type LocationOption, type Tag } from "../lib/types";
+import { useCurrentUser } from "../lib/UserContext";
+import { type AiHint, type LocationOption, type Tag } from "../lib/types";
 import { resolveHintId, validTagIds } from "../lib/tags";
+import { PhoneAddPage } from "./PhoneAddPage";
 import { TagPicker } from "../components/ui/TagPicker";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
+import { useSavePreferences } from "../hooks/useSavePreferences";
 
 /** How long Add waits after the last change before saving the sticky tags / hint choice. */
 const STICKY_SAVE_DELAY_MS = 400;
-
-interface IdentifyCandidate {
-  name?: string;
-  description?: string;
-  evidence?: string;
-  confidence?: number;
-  unknown?: boolean;
-}
-
-interface IdentifyResponse {
-  llm?: {
-    id?: string;
-    name?: string;
-    provider?: string;
-    model?: string;
-  };
-  ai?: {
-    candidates?: IdentifyCandidate[];
-  };
-  stored_images?: Array<Record<string, unknown>>;
-}
-
-interface StoreImagesResponse {
-  stored_images?: Array<Record<string, unknown>>;
-}
-
-interface DiscardImagesResponse {
-  requested: number;
-  deleted: number;
-  skipped_linked: number;
-}
-
-interface LlmOption {
-  id: string;
-  name: string;
-  provider: string;
-  model: string;
-  is_default: boolean;
-  ai_max_edge: number;
-  ai_quality: number;
-}
-
-interface AiSettingsResponse {
-  default_llm_id: string | null;
-  configs: LlmOption[];
-}
-
-interface AddPageBootstrapResponse {
-  tags: Tag[];
-  hints: AiHint[];
-  locations: LocationOption[];
-  ai_settings: AiSettingsResponse;
-}
-
 
 interface PartDraft {
   name: string;
@@ -87,14 +44,18 @@ interface PartDraft {
 
 type ScanFlowMode = "input" | "review";
 
-const MAX_PHOTOS = 5;
+/** Below this width the menu is a drawer, and adding uses the phone page. */
+const PHONE_WIDTH = 768;
 
 export function AddPage() {
+  // Chosen once: turning the phone sideways must not swap the page under an unfinished item.
+  const [isPhone] = useState(() => window.innerWidth < PHONE_WIDTH);
+  return isPhone ? <PhoneAddPage /> : <DesktopAddPage />;
+}
+
+function DesktopAddPage() {
   const currentUser = useCurrentUser();
-  const setCurrentUser = useSetCurrentUser();
-  // Debounced saves finish after the render that scheduled them; merge into the latest user.
-  const currentUserRef = useRef(currentUser);
-  currentUserRef.current = currentUser;
+  const persistPreferences = useSavePreferences();
   const [searchParams] = useSearchParams();
   const [photos, setPhotos] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
@@ -291,27 +252,6 @@ export function AddPage() {
     setMode("review");
   }
 
-  /** Keep UserContext in step with what was saved, so leaving Add and coming back starts from the
-   *  latest choices instead of the profile loaded at sign-in. */
-  function mergeSavedPreferences(saved: CurrentUser | null | undefined, body: Record<string, unknown>) {
-    // Only the keys this request sent: a late answer must not roll other fields back to its older snapshot.
-    const fromSaved = saved && saved.id === currentUserRef.current.id ? (saved as unknown as Record<string, unknown>) : {};
-    const mine: Record<string, unknown> = {};
-    for (const key of Object.keys(body)) mine[key] = key in fromSaved ? fromSaved[key] : body[key];
-    const merged = { ...currentUserRef.current, ...mine } as CurrentUser;
-    currentUserRef.current = merged; // two saves can finish before the next render
-    setCurrentUser(merged);
-  }
-
-  async function persistPreferences(body: Record<string, unknown>) {
-    try {
-      const saved = await apiRequest<CurrentUser>("/api/me", { method: "PATCH", body: JSON.stringify(body) });
-      mergeSavedPreferences(saved, body);
-    } catch {
-      // Keep Add flow usable even if preference persistence fails.
-    }
-  }
-
   // Tags and hint are sticky: the last choice is saved (debounced) and is the start point next time.
   const saveStickyTags = useDebouncedCallback((ids: string[]) => {
     void persistPreferences({ preferred_add_tag_ids: ids });
@@ -320,16 +260,6 @@ export function AddPage() {
     const isDefault = hints.find((hint) => hint.id === hintId)?.is_default ?? false;
     void persistPreferences({ preferred_add_hint_id: isDefault || !hintId ? null : hintId });
   }, STICKY_SAVE_DELAY_MS);
-
-  async function persistPreferredLocation(locationId: string) {
-    try {
-      const body = { preferred_add_location_id: locationId || null };
-      const saved = await apiRequest<CurrentUser>("/api/me", { method: "PATCH", body: JSON.stringify(body) });
-      mergeSavedPreferences(saved, body);
-    } catch {
-      // Best effort.
-    }
-  }
 
   function handleSessionTagsChange(ids: string[]) {
     setSessionTagIds(ids);
@@ -344,7 +274,7 @@ export function AddPage() {
   function handleSessionLocationChange(id: string) {
     setSessionLocationId(id);
     setDraft((d) => ({ ...d, location_id: id }));
-    void persistPreferredLocation(id);
+    void persistPreferences({ preferred_add_location_id: id || null });
   }
 
   function onTakePicture() {
@@ -789,11 +719,3 @@ export function AddPage() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
