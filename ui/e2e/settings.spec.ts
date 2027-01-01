@@ -19,6 +19,12 @@ test("make a tag, pin it to the menu, and open it from there", async ({ page, re
   await menu.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(itemRow(page, item)).toBeVisible();
+
+  await page.goto("/settings?tab=tags");
+  await page.getByPlaceholder("Search tags…").fill(name);
+  await itemRow(page, name).getByRole("button", { name: "Remove from menu" }).click();
+  await expect(menu.getByRole("link", { name })).toBeHidden();
+  await expect(itemRow(page, name).getByRole("button", { name: "Pin tag filter" })).toBeVisible();
 });
 
 test("deleting a tag keeps its items", async ({ page, request }) => {

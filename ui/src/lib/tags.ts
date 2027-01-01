@@ -1,5 +1,5 @@
 import { apiGetShared, apiRequest } from "./api";
-import { UNTAGGED, normalizeShortcutFilter, type ShortcutFilter } from "./shortcutFilters";
+import { UNTAGGED, buildShortcutFilterParams, normalizeShortcutFilter, type ShortcutFilter } from "./shortcutFilters";
 import type { AiHint, CurrentUser, ItemTag, Tag } from "./types";
 
 export { UNTAGGED };
@@ -72,9 +72,23 @@ function newFilterId(): string {
   return `sc-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-/** Append a pinned filter for a tag. Returns null when the user already has a filter for that tag. */
-export function appendPinnedTagFilter(filters: readonly ShortcutFilter[], tag: Tag): ShortcutFilter[] | null {
-  if (filters.some((row) => row.tag_id === tag.id)) return null;
+/** True for a filter that shows a tag's items and nothing narrower (no text, status, place or quantity).
+ *  Only such a filter is "the tag's filter" for the pin button on the Tags page. */
+export function isPlainTagFilter(filter: ShortcutFilter, tag: Pick<Tag, "id" | "name">): boolean {
+  return filter.tag_id === tag.id && [...buildShortcutFilterParams(filter, [tag]).keys()].every((key) => key === "tag");
+}
+
+export function isTagInMenu(filters: readonly ShortcutFilter[], tag: Pick<Tag, "id" | "name">): boolean {
+  return filters.some((row) => row.pinned && isPlainTagFilter(row, tag));
+}
+
+/** The filter list with the tag's filter in or out of the menu. Taking it out only unpins it, so a renamed
+ *  or reordered filter is not lost, and pinning again brings the same one back. Returns null when nothing changes. */
+export function withTagInMenu(filters: readonly ShortcutFilter[], tag: Tag, inMenu: boolean): ShortcutFilter[] | null {
+  if (isTagInMenu(filters, tag) === inMenu) return null;
+  if (!inMenu) return filters.map((row) => (isPlainTagFilter(row, tag) ? { ...row, pinned: false } : row));
+  const existing = filters.find((row) => isPlainTagFilter(row, tag));
+  if (existing) return filters.map((row) => (row === existing ? { ...row, pinned: true } : row));
   const row = normalizeShortcutFilter({
     id: newFilterId(),
     name: tag.name,
@@ -86,12 +100,11 @@ export function appendPinnedTagFilter(filters: readonly ShortcutFilter[], tag: T
   return [...filters, row];
 }
 
-/** "Pin tag filter": add a pinned filter for the tag to the user's filters. */
-export async function pinTagToMenu(tag: Tag): Promise<"pinned" | "exists"> {
+/** Pin the tag's filter to the user's menu, or take it out. Starts from the saved list, not the one on screen. */
+export async function setTagInMenu(tag: Tag, inMenu: boolean): Promise<void> {
   const me = await apiRequest<CurrentUser>("/api/me");
   const current = (me.shortcut_filters || []).map((row) => normalizeShortcutFilter(row));
-  const next = appendPinnedTagFilter(current, tag);
-  if (!next) return "exists";
+  const next = withTagInMenu(current, tag, inMenu);
+  if (!next) return;
   await apiRequest<CurrentUser>("/api/me", { method: "PATCH", body: JSON.stringify({ shortcut_filters: next }) });
-  return "pinned";
 }

@@ -7,7 +7,7 @@ import {
   normalizeShortcutFilter,
   reorderPinnedFilters,
 } from "../src/lib/shortcutFilters";
-import { appendPinnedTagFilter, resolveHintId, toItemTags, validTagIds } from "../src/lib/tags";
+import { resolveHintId, toItemTags, validTagIds, withTagInMenu } from "../src/lib/tags";
 import { DEFAULT_HINT, makeFilter, makeTag } from "./testUtils";
 
 const tags = [makeTag("t1", "Cables"), makeTag("t2", "Tools & Bits")];
@@ -64,18 +64,27 @@ describe("reorderPinnedFilters", () => {
   });
 });
 
-describe("appendPinnedTagFilter", () => {
+describe("withTagInMenu", () => {
   it("appends a pinned filter with the tag's name, id, icon and colour", () => {
     const tag = makeTag("t1", "Cables", { icon: "cable", color: "#38bdf8" });
-    const next = appendPinnedTagFilter([filter("a")], tag);
+    const next = withTagInMenu([filter("a")], tag, true);
     expect(next).toHaveLength(2);
     const added = next![1];
     expect(added).toMatchObject({ name: "Cables", tag_id: "t1", pinned: true, icon: "cable", color: "#38bdf8", query: "" });
     expect(added.id).toBeTruthy();
   });
 
-  it("does nothing when a filter for that tag exists", () => {
-    expect(appendPinnedTagFilter([filter("a", { tag_id: "t1" })], makeTag("t1", "Cables"))).toBeNull();
+  it("changes nothing when the tag is already where it should be", () => {
+    const cables = makeTag("t1", "Cables");
+    expect(withTagInMenu([filter("a", { tag_id: "t1" })], cables, true)).toBeNull();
+    expect(withTagInMenu([filter("a", { tag_id: "t1", pinned: false })], cables, false)).toBeNull();
+    expect(withTagInMenu([filter("a", { tag_id: "t1", query: "usb" })], cables, false)).toBeNull();
+  });
+
+  it("unpins every plain filter for the tag, and nothing else", () => {
+    const rows = [filter("a", { tag_id: "t1" }), filter("b", { tag_id: "t1" }), filter("c", { tag_id: "t1", location_id: "l1" }), filter("d", { tag_id: "t2" })];
+    const next = withTagInMenu(rows, makeTag("t1", "Cables"), false);
+    expect(next!.map((row) => [row.id, row.pinned])).toEqual([["a", false], ["b", false], ["c", true], ["d", true]]);
   });
 });
 

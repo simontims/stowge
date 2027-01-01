@@ -161,13 +161,57 @@ describe("Tags page Pin tag filter", () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Filter for Cables pinned to your menu"));
   });
 
-  it("does nothing, with a toast, when a filter for that tag already exists", async () => {
-    const user = makeUser({ shortcut_filters: [makeFilter("f1", "Cables", { tag_id: "t1" })] as never });
-    const mock = setup({}, user);
-    const row = (await screen.findByText("Cables")).closest("tr") as HTMLElement;
-    await userEvent.click(within(row).getByRole("button", { name: /Pin tag filter/ }));
+  /** The filters are saved by PATCH and come back on the next GET, as on the server. */
+  function setupWithFilters(filters: ReturnType<typeof makeFilter>[]) {
+    let user = makeUser({ shortcut_filters: filters as never });
+    return setup(
+      {
+        "GET /api/me": () => user,
+        "PATCH /api/me": (call: { body: unknown }) => (user = { ...user, ...(call.body as object) }),
+      },
+      user,
+    );
+  }
+  const sentFilters = (mock: ReturnType<typeof setup>, n = 0) =>
+    (mock.find("PATCH", "/api/me")[n].body as { shortcut_filters: Array<Record<string, unknown>> }).shortcut_filters;
+  const cablesRow = async () => (await screen.findByText("Cables")).closest("tr") as HTMLElement;
 
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("A filter for Cables is already in your menu"));
-    expect(mock.find("PATCH", "/api/me")).toHaveLength(0);
+  it("offers Remove from menu for a pinned tag; it unpins the filter, and pinning brings the same one back", async () => {
+    const mock = setupWithFilters([makeFilter("f0", "Drafts", { statuses: ["draft"] }), makeFilter("f1", "My leads", { tag_id: "t1" })]);
+    const row = await cablesRow();
+    await userEvent.click(await within(row).findByRole("button", { name: "Remove from menu" }));
+
+    const pinButton = await within(row).findByRole("button", { name: "Pin tag filter" });
+    expect(sentFilters(mock).map((f) => [f.id, f.pinned])).toEqual([["f0", true], ["f1", false]]);
+    expect(toast.success).toHaveBeenCalledWith("Filter for Cables removed from your menu");
+
+    await userEvent.click(pinButton);
+    await within(row).findByRole("button", { name: "Remove from menu" });
+    expect(sentFilters(mock, 1).map((f) => [f.id, f.name, f.pinned])).toEqual([["f0", "Drafts", true], ["f1", "My leads", true]]);
+  });
+
+  it("only changes the button of the tag that is in the menu", async () => {
+    setupWithFilters([makeFilter("f1", "Cables", { tag_id: "t1" })]);
+    await within(await cablesRow()).findByRole("button", { name: "Remove from menu" });
+    const tools = screen.getByText("Tools").closest("tr") as HTMLElement;
+    expect(within(tools).getByRole("button", { name: "Pin tag filter" })).toBeTruthy();
+  });
+
+  it("leaves a narrower filter for the same tag alone", async () => {
+    const mock = setupWithFilters([makeFilter("f1", "Draft cables", { tag_id: "t1", statuses: ["draft"] })]);
+    const row = await cablesRow();
+    await userEvent.click(await within(row).findByRole("button", { name: "Pin tag filter" }));
+    await userEvent.click(await within(row).findByRole("button", { name: "Remove from menu" }));
+    await within(row).findByRole("button", { name: "Pin tag filter" });
+    expect(sentFilters(mock, 1).map((f) => [f.name, f.pinned])).toEqual([["Draft cables", true], ["Cables", false]]);
+  });
+
+  it("says so and keeps the button when removing fails", async () => {
+    const user = makeUser({ shortcut_filters: [makeFilter("f1", "Cables", { tag_id: "t1" })] as never });
+    setup({ "PATCH /api/me": () => new Response(JSON.stringify({ detail: "Nope" }), { status: 500 }) }, user);
+    const row = await cablesRow();
+    await userEvent.click(await within(row).findByRole("button", { name: "Remove from menu" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(within(row).getByRole("button", { name: "Remove from menu" })).toBeTruthy();
   });
 });
