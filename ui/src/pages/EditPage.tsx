@@ -20,6 +20,7 @@ import { MIN_NAME_LENGTH, minimumLengthMessage } from "../lib/constraints";
 import { buildLocationDisplayLabel } from "../lib/locationHierarchy";
 import { useBeforeUnload } from "../lib/useBeforeUnload";
 import { useNumericField } from "../hooks/useNumericField";
+import { useSwipe } from "../hooks/useSwipe";
 import { type ItemTag, type LocationOption, type Tag } from "../lib/types";
 import { TagPicker } from "../components/ui/TagPicker";
 import { listTags } from "../lib/tags";
@@ -368,6 +369,8 @@ export function EditPage() {
     if (images.length <= 1) return;
     setActiveImageIdx((i) => (i + 1) % images.length);
   }
+
+  const lightboxSwipe = useSwipe({ onPrev: goPrevImage, onNext: goNextImage });
 
   const hasFormDirtyChanges = part !== null && !isSameForm(form, initialForm);
   const hasImageDirtyChanges = part !== null && imageStateSignature(images) !== initialImageSignature;
@@ -1301,7 +1304,10 @@ export function EditPage() {
 
       {lightboxOpen && images.length > 0 && images[activeImageIdx] && (
         <div className="fixed inset-0 z-[80] bg-scrim/90 p-2 sm:p-4 flex items-center justify-center">
-          <div className="relative w-full h-full max-w-6xl max-h-[92vh] rounded-lg border border-border bg-scrim overflow-hidden group">
+          <div
+            className="relative w-full h-full max-w-6xl max-h-[92vh] rounded-lg border border-border bg-scrim overflow-hidden group"
+            {...(images.length > 1 ? lightboxSwipe : {})}
+          >
             <img
               src={images[activeImageIdx].display_url || images[activeImageIdx].original_url || images[activeImageIdx].thumb_url}
               alt={`${part.name} full view`}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Save, Trash2, X, ChevronLeft, ChevronRight, Star, Pencil, RotateCw } from "lucide-react";
 import { useNumericField } from "../../hooks/useNumericField";
+import { useSwipe } from "../../hooks/useSwipe";
 import { useNavigate } from "react-router-dom";
 import { buildLocationDisplayLabel } from "../../lib/locationHierarchy";
 import type { PartDetail, PartEditForm } from "../../pages/ItemsPage";
@@ -79,6 +80,11 @@ export function ItemDetailPanel({
     setActiveImageIdx(next);
     setImageAnnouncement(`Image ${next + 1} of ${count}`);
   }
+
+  const imageSwipe = useSwipe({
+    onPrev: () => showImage(activeImageIdx - 1),
+    onNext: () => showImage(activeImageIdx + 1),
+  });
 
   // Left and Right (and Home and End) change the picture while focus is on the image area or on one of its
   // own controls. Keys typed in the form fields never get here, so the caret keys keep working there, and
@@ -185,6 +191,7 @@ export function ItemDetailPanel({
                       "aria-roledescription": "carousel",
                       "aria-label": `Images of ${selectedPart.name}`,
                       onKeyDown: onImageKeyDown,
+                      ...imageSwipe,
                     }
                   : {})}
               >
