@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Edit3, Pin, Plus, Save } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Edit3, Pin, PinOff, Plus, Save } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -15,8 +15,9 @@ import { useResourceList } from "../hooks/useResourceList";
 import { useTableSort } from "../hooks/useTableSort";
 import { countLabel, emptyListMessage } from "../lib/listState";
 import { MIN_NAME_LENGTH, minimumLengthMessage } from "../lib/constraints";
-import { createTag, deleteTag, listTags, pinTagToMenu, updateTag } from "../lib/tags";
+import { createTag, deleteTag, isTagInMenu, listTags, setTagInMenu, updateTag } from "../lib/tags";
 import type { Tag } from "../lib/types";
+import { usePinnedFilters } from "../lib/usePinnedFilters";
 
 interface TagForm {
   name: string;
@@ -43,6 +44,8 @@ export function TagsPage({ embedded = false }: { embedded?: boolean } = {}) {
     fetcher: listTags,
     onError: "Unable to load tags right now.",
   });
+  const { filters, loaded: filtersLoaded } = usePinnedFilters();
+  const savingMenu = useRef(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const { sortKey, sortDirection, handleSort } = useTableSort<TagSortKey>("name");
@@ -134,17 +137,17 @@ export function TagsPage({ embedded = false }: { embedded?: boolean } = {}) {
     }
   }
 
-  async function pin(tag: Tag) {
+  async function toggleMenu(tag: Tag, inMenu: boolean) {
+    if (savingMenu.current) return;
+    savingMenu.current = true;
     try {
-      const outcome = await pinTagToMenu(tag);
-      if (outcome === "exists") {
-        toast(`A filter for ${tag.name} is already in your menu`);
-        return;
-      }
+      await setTagInMenu(tag, inMenu);
       window.dispatchEvent(new Event(USER_NAV_PREFERENCES_UPDATED_EVENT));
-      toast.success(`Filter for ${tag.name} pinned to your menu`);
+      toast.success(`Filter for ${tag.name} ${inMenu ? "pinned to" : "removed from"} your menu`);
     } catch (err) {
-      toast.error((err as Error).message || "Failed to pin the tag filter.");
+      toast.error((err as Error).message || (inMenu ? "Failed to pin the tag filter." : "Failed to remove the tag filter from your menu."));
+    } finally {
+      savingMenu.current = false;
     }
   }
 
@@ -230,20 +233,28 @@ export function TagsPage({ embedded = false }: { embedded?: boolean } = {}) {
         columns={columns}
         actions={{
           header: "",
-          width: "340px",
-          render: (row) => (
-            <div className="inline-flex items-center gap-2 justify-end w-full" onClick={(event) => event.stopPropagation()}>
-              <button onClick={() => void pin(row)} className={`${tableActionButtonClasses("neutral")} whitespace-nowrap`} title="Pin a filter that shows only items with this tag to your menu">
-                <Pin size={13} />
-                Pin tag filter
-              </button>
-              <button onClick={() => openEdit(row)} className={tableActionButtonClasses("neutral")}>
-                <Edit3 size={13} />
-                Edit
-              </button>
-              <DeleteActionButton onClick={() => setDeleteTarget(row)} />
-            </div>
-          ),
+          width: "370px",
+          render: (row) => {
+            const inMenu = isTagInMenu(filters, row);
+            return (
+              <div className="inline-flex items-center gap-2 justify-end w-full" onClick={(event) => event.stopPropagation()}>
+                <button
+                  onClick={() => void toggleMenu(row, !inMenu)}
+                  disabled={!filtersLoaded}
+                  className={`${tableActionButtonClasses("neutral")} whitespace-nowrap`}
+                  title={inMenu ? "Take this tag's filter out of your menu. The filter is kept in Settings > Filters" : "Pin a filter that shows only items with this tag to your menu"}
+                >
+                  {inMenu ? <PinOff size={13} /> : <Pin size={13} />}
+                  {inMenu ? "Remove from menu" : "Pin tag filter"}
+                </button>
+                <button onClick={() => openEdit(row)} className={tableActionButtonClasses("neutral")}>
+                  <Edit3 size={13} />
+                  Edit
+                </button>
+                <DeleteActionButton onClick={() => setDeleteTarget(row)} />
+              </div>
+            );
+          },
         }}
         rows={rows}
         keyField="id"
