@@ -11,6 +11,8 @@ export const RECONNECTED_EVENT = "stowge:reconnected";
 class ServerUnreachableError extends Error {}
 class SignedOutError extends Error {}
 
+const SIGNED_OUT_MESSAGE = "You were signed out, so this did not go through. Please try again.";
+
 /** How to wait for a problem to pass. The app sets this; without it a failed GET just throws. */
 export interface ConnectionRecovery {
   /** Resolves when the server answers again. */
@@ -109,10 +111,13 @@ async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
 
   if (res.status === 401) {
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT)); // → App.tsx shows the sign-in screen
+    // On the sign-in form the server's own answer matters (a wrong password). Anywhere else the page
+    // still shows this after the user has signed in again, so say what happened and what to do.
+    const isSignInForm = path === "/api/login";
     const detail =
-      typeof payload === "object" && payload && "detail" in payload
+      isSignInForm && typeof payload === "object" && payload && "detail" in payload
         ? String((payload as { detail: unknown }).detail)
-        : "Session expired. Please sign in again.";
+        : SIGNED_OUT_MESSAGE;
     throw new SignedOutError(detail);
   }
 
