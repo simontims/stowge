@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppShell } from "./components/layout/AppShell";
 import { ItemsPage } from "./pages/ItemsPage";
+import { ItemPage } from "./pages/ItemPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { LoginPage } from "./pages/LoginPage";
 import { OFFLINE_EVENT, RECONNECTED_EVENT, UNAUTHORIZED_EVENT, apiRequest, setConnectionRecovery } from "./lib/api";
@@ -21,7 +22,7 @@ import { WhatsNewHost } from "./components/onboarding/whatsNew/WhatsNewHost";
 import { START_WELCOME_TOUR_EVENT } from "./lib/onboarding";
 import { upgradeLegacyCollectionLink } from "./lib/legacyLinks";
 
-// Everything except the landing Items page and the login screen is split into route chunks, so
+// Everything except the item list, the phone's item page and the login screen is split into route chunks, so
 // the first paint only downloads what it needs.
 const AddPage = lazy(() => import("./pages/AddPage").then((m) => ({ default: m.AddPage })));
 const EditPage = lazy(() => import("./pages/EditPage").then((m) => ({ default: m.EditPage })));
@@ -337,6 +338,7 @@ export default function App() {
           <Route path="/items"      element={<ItemsPage />} />
           <Route path="/parts"      element={<ItemsPage />} />
           <Route path="/items/new"  element={<AddPage />} />
+          <Route path="/items/:itemId" element={<ItemPage />} />
           <Route path="/items/:itemId/edit" element={<EditPage />} />
           <Route path="/parts/new"  element={<AddPage />} />
           <Route path="/parts/:itemId/edit" element={<EditPage />} />

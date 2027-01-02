@@ -1,14 +1,20 @@
 import { CircleCheck, CircleDashed, MapPin } from "lucide-react";
+import { HighlightedText } from "./HighlightedText";
 
 /** An item has at most one location, so it is plain text with a pin, not a chip (chips mean "one of
  *  several labels", as with tags). With no location the visible part is empty and a screen reader still
  *  hears that there is none. */
-export function ItemLocation({ location, className = "text-sm" }: { location: string | null | undefined; className?: string }) {
+export function ItemLocation({ location, className = "text-sm", query = "" }: {
+  location: string | null | undefined;
+  className?: string;
+  /** Searched words to mark. */
+  query?: string;
+}) {
   if (!location) return <span className="sr-only">No location</span>;
   return (
     <span title={location} className={`flex min-w-0 items-center gap-1.5 text-secondary ${className}`}>
       <MapPin size={13} className="shrink-0" aria-hidden="true" />
-      <span className="truncate">{location}</span>
+      <span className="truncate"><HighlightedText text={location} query={query} /></span>
     </span>
   );
 }

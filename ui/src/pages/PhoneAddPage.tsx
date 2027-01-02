@@ -5,9 +5,10 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { toast } from "sonner";
-import { DraftPhotoViewer } from "../components/ui/DraftPhotoViewer";
+import { PhotoViewer } from "../components/ui/PhotoViewer";
 import { HintSheet, LocationSheet, TagSheet } from "../components/ui/PhoneSheets";
 import { outlinedActionButtonClasses, solidActionButtonClasses } from "../components/ui/buttonStyles";
+import { CHIP, FIELD, ICON_BUTTON, LABEL, PHOTO_TILE, ROW, SCREEN, SCREEN_BAR, SCREEN_FOOTER } from "../components/ui/phoneStyles";
 import { useNumericField } from "../hooks/useNumericField";
 import { useSavePreferences } from "../hooks/useSavePreferences";
 import { useSwipe } from "../hooks/useSwipe";
@@ -16,10 +17,11 @@ import { apiRequest } from "../lib/api";
 import { MIN_NAME_LENGTH, minimumLengthMessage } from "../lib/constraints";
 import {
   addDraftPhotos, canIdentify, discardDraft, dismissAdded, draftHasContent, getItemDraft, identifyDraft, isAddPageOpen,
-  openItemDraft, otherSuggestions, pickSuggestion, reopenPending, retryPending, saveDraft, saveDraftAndNext,
-  setAddPageOpen, setDraftName, setRunTags, startDraft, updateDraft, useItemDraft, type DraftSource, type ItemDraft,
+  moveDraftPhotoFirst, openItemDraft, otherSuggestions, pickSuggestion, removeDraftPhoto, reopenPending, retryPending,
+  rotateDraftPhoto, saveDraft, saveDraftAndNext, setAddPageOpen, setDraftName, setRunTags, startDraft, updateDraft, useItemDraft, type DraftSource, type ItemDraft,
 } from "../lib/itemDraft";
 import { buildLocationDisplayLabel } from "../lib/locationHierarchy";
+import { useLeave } from "../lib/phone";
 import { resolveHintId, toItemTags, validTagIds } from "../lib/tags";
 import type { Tag } from "../lib/types";
 import { useCurrentUser } from "../lib/UserContext";
@@ -31,14 +33,6 @@ interface AddView {
   photo?: number;
 }
 
-const ROW =
-  "flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-left text-base text-body disabled:text-disabled-fg disabled:cursor-not-allowed";
-const CHIP = "inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-border-strong bg-surface-2 px-3 text-[15px] text-body";
-const FIELD =
-  "w-full rounded-lg border border-border-strong bg-canvas px-3.5 py-2.5 text-base text-body outline-none focus:border-border-focus";
-const LABEL = "mt-3.5 mb-1 block text-sm text-muted";
-const ICON_BUTTON = "grid size-12 shrink-0 place-items-center rounded-lg";
-
 /** How "Save + add another" starts the next item: as this one was. */
 const nextSource = (draft: ItemDraft): DraftSource => (draft.photos.length > 0 ? draft.source : "none");
 
@@ -46,6 +40,7 @@ export function PhoneAddPage() {
   const currentUser = useCurrentUser();
   const savePreferences = useSavePreferences();
   const navigate = useNavigate();
+  const leave = useLeave();
   const navigationType = useNavigationType();
   const location = useLocation();
   const view = (location.state ?? {}) as AddView;
@@ -203,9 +198,7 @@ export function PhoneAddPage() {
     toast.success("Item saved", { description: item.name });
     // The user may have gone somewhere else meanwhile.
     if (!mounted.current || viewRef.current.step !== "form") return;
-    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (index >= 2) navigate(-2); // past the start screen, to where Add was opened
-    else navigate("/items", { replace: true });
+    leave("/items", 2); // past the start screen, to where Add was opened
   }
 
   function saveAndNext() {
@@ -250,12 +243,6 @@ export function PhoneAddPage() {
     openForm();
   }
 
-  function leave() {
-    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (index > 0) goBack();
-    else navigate("/items", { replace: true });
-  }
-
   const overlayOpen = view.sheet !== undefined || (view.photo !== undefined && Boolean(draft?.photos.length));
 
   const runLines = (
@@ -271,7 +258,7 @@ export function PhoneAddPage() {
           {!draftHasContent(draft) && <ProblemAction onClick={() => editFailed(row.draft.key)}>Edit</ProblemAction>}
         </ProblemRow>
       ))}
-      {added && <AddedRow key={added.id} name={added.name} onOpen={() => navigate(`/items/${added.id}/edit`)} />}
+      {added && <AddedRow key={added.id} name={added.name} onOpen={() => navigate(`/items/${added.id}`)} />}
     </>
   );
 
@@ -286,10 +273,10 @@ export function PhoneAddPage() {
   const removeTag = (id: string) => setRunTags(tagIds.filter((other) => other !== id));
 
   return (
-    <div className="fixed inset-0 z-40 bg-canvas text-base">
+    <div className={SCREEN}>
       <div inert={overlayOpen} className="mx-auto flex h-full max-w-lg flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border bg-surface px-1.5">
-          <button type="button" aria-label="Back" onClick={showForm ? goBack : leave} className={`${ICON_BUTTON} text-heading`}>
+        <header className={SCREEN_BAR}>
+          <button type="button" aria-label="Back" onClick={showForm ? goBack : () => leave("/items")} className={`${ICON_BUTTON} text-heading`}>
             <ArrowLeft size={22} aria-hidden />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-heading">Add item</h1>
@@ -320,7 +307,7 @@ export function PhoneAddPage() {
                   <button
                     type="button"
                     onClick={() => (nextSource(draft) === "gallery" ? galleryInput : cameraInput).current?.click()}
-                    className="flex size-18 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-strong text-xs text-body"
+                    className={PHOTO_TILE}
                   >
                     {nextSource(draft) === "gallery" ? <Images size={20} aria-hidden /> : <Camera size={20} aria-hidden />}
                     Add photo
@@ -417,7 +404,7 @@ export function PhoneAddPage() {
               {detailsFor === draft.key && <Details key={draft.key} draft={draft} />}
             </div>
 
-            <footer className="shrink-0 border-t border-border bg-surface px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+            <footer className={SCREEN_FOOTER}>
               {draft.saveError && <p role="alert" className="mb-2 text-sm text-danger-300">{draft.saveError}</p>}
               <div className="flex flex-wrap gap-2.5">{/* large text: one above the other */}
                 <button
@@ -492,7 +479,16 @@ export function PhoneAddPage() {
       </div>
 
       {view.photo !== undefined && draft && draft.photos.length > 0 && (
-        <DraftPhotoViewer photos={draft.photos} startIndex={view.photo} onClose={goBack} />
+        <PhotoViewer
+          photos={draft.photos}
+          startIndex={view.photo}
+          onClose={goBack}
+          actions={{
+            makeMain: (index) => moveDraftPhotoFirst(draft.photos[index].id),
+            rotate: (index) => rotateDraftPhoto(draft.photos[index].id),
+            remove: (index) => removeDraftPhoto(draft.photos[index].id),
+          }}
+        />
       )}
       {view.sheet === "location" && (
         <LocationSheet locations={locations} selectedId={locationId} onSelect={chooseLocation} onClose={goBack} />

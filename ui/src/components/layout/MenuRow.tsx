@@ -22,6 +22,7 @@ export function MenuRow({ to, icon: Icon, label, active, collapsed = false, touc
   return (
     <Link
       to={to}
+      replace={touch} // the drawer has its own history entry
       data-tour={tourId}
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}

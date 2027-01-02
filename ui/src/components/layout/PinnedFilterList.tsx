@@ -60,7 +60,7 @@ export function PinnedFilterList({ filters, tags, loading = false, draggable = f
       {!collapsed && <span>Filters</span>}
     </h2>
     {!collapsed && !loading && filters.length === 0 && (
-      <Link to="/settings" className={clsx("mx-2 mt-1 block rounded-md px-3 py-1.5 text-xs text-subtle hover:text-secondary", touch && "flex min-h-11 items-center")}>
+      <Link to="/settings" replace={touch} className={clsx("mx-2 mt-1 block rounded-md px-3 py-1.5 text-xs text-subtle hover:text-secondary", touch && "flex min-h-11 items-center")}>
         No filters yet. Add one in Settings.
       </Link>
     )}
@@ -117,6 +117,7 @@ export function PinnedFilterList({ filters, tags, loading = false, draggable = f
             )}
             <NavLink
               to={{ pathname: "/items", search: buildShortcutFilterSearch(shortcut, tags) }}
+              replace={touch}
               data-tour={index === 0 ? firstItemTourId : undefined}
               title={collapsed ? shortcut.name : undefined}
               aria-label={collapsed ? shortcut.name : undefined}

@@ -55,6 +55,7 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
         <div className="flex items-center justify-between h-14 px-4 border-b border-border shrink-0">
           <Link
             to="/items"
+            replace
             aria-label="Stowge, all items"
             onClick={onClose}
             className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus"

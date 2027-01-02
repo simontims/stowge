@@ -4,13 +4,14 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..api_key_auth import ApiKeyAuthContext, require_api_key_scopes
 from ..constraints import MIN_NAME_LENGTH, require_name
 from ..db import get_db
+from ..helpers.item_search import apply_text_search
 from ..helpers.serializers import (
     contents_count_by_item_id,
     serialize_area,
@@ -23,7 +24,7 @@ from ..helpers.serializers import (
     tags_by_item_id,
 )
 from ..models import Area, Location, Part, Site, Tag
-from .items import item_has_tag_matching, apply_tag_filter, set_item_tags
+from .items import apply_tag_filter, set_item_tags
 from .tags import (delete_tag_and_references, find_tag_by_name,
                    rename_tag_references, require_tag_name)
 
@@ -118,17 +119,7 @@ def _list_items(
 ):
     query = db.query(Part).outerjoin(Location, Part.location_id == Location.id).filter(Part.is_deleted == 0)
 
-    if q:
-        term = f"%{q.strip()}%"
-        query = query.filter(
-            or_(
-                Part.name.ilike(term),
-                Part.description.ilike(term),
-                item_has_tag_matching(term),
-                Location.name.ilike(term),
-                Part.status.ilike(term),
-            )
-        )
+    query = apply_text_search(query, q)
 
     query = apply_tag_filter(db, query, tag_values)
 

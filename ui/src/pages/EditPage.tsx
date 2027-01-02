@@ -21,114 +21,21 @@ import { buildLocationDisplayLabel } from "../lib/locationHierarchy";
 import { useBeforeUnload } from "../lib/useBeforeUnload";
 import { useNumericField } from "../hooks/useNumericField";
 import { useSwipe } from "../hooks/useSwipe";
-import { type ItemTag, type LocationOption, type Tag } from "../lib/types";
+import {
+  isSameForm, newLocalId, saveItemForm, saveItemImages, toDraftImages, toEditForm,
+  type AiCandidate, type DraftImage, type EditForm, type ItemDetail, type ItemImage,
+} from "../lib/itemEdit";
+import { useIsPhone } from "../lib/phone";
+import { type LocationOption, type Tag } from "../lib/types";
 import { TagPicker } from "../components/ui/TagPicker";
 import { listTags } from "../lib/tags";
 import { imageStateSignature } from "../lib/format";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-interface PartImage {
-  id: string;
-  thumb_url: string;
-  display_url: string;
-  original_url: string | null;
-  is_primary: boolean;
-}
-
-interface DraftImage extends PartImage {
-  is_local?: boolean;
-  local_file?: File;
-  rotation?: number; // 0, 90, 180, 270
-}
-
-interface ContentsEntry {
-  id: string;
-  name: string;
-  quantity: number;
-  note: string | null;
-}
-
-interface PartDetail {
-  id: string;
-  is_deleted: boolean;
-  name: string;
-  description: string | null;
-  tags: ItemTag[];
-  location_id: string | null;
-  location: string | null;
-  status: string;
-  quantity: number;
-  created_at: string;
-  updated_at: string;
-  images: PartImage[];
-  contents: ContentsEntry[];
-}
-
-
-interface EditForm {
-  name: string;
-  description: string;
-  tag_ids: string[];
-  location_id: string;
-  status: "draft" | "confirmed";
-  quantity: number;
-  contents: ContentsEntry[];
-}
-
-interface AiCandidate {
-  name?: string;
-  description?: string;
-  confidence?: number;
-  unknown?: boolean;
-  evidence?: string;
-}
+import { PhoneEditPage } from "./PhoneEditPage";
 
 interface AiProposedValues {
   name: string;
   description: string;
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-function toEditForm(part: PartDetail): EditForm {
-  return {
-    name: part.name ?? "",
-    description: part.description ?? "",
-    tag_ids: (part.tags ?? []).map((tag) => tag.id),
-    location_id: part.location_id ?? "",
-    status: part.status === "confirmed" ? "confirmed" : "draft",
-    quantity: part.quantity ?? 1,
-    contents: (part.contents ?? []).map((entry) => ({
-      id: entry.id,
-      name: (entry.name || "").trim(),
-      quantity: Math.max(1, Number.isFinite(entry.quantity) ? entry.quantity : 1),
-      note: entry.note ?? null,
-    })),
-  };
-}
-
-function isSameForm(a: EditForm, b: EditForm): boolean {
-  return (
-    a.name.trim() === b.name.trim() &&
-    a.description.trim() === b.description.trim() &&
-    [...a.tag_ids].sort().join(",") === [...b.tag_ids].sort().join(",") &&
-    a.location_id === b.location_id &&
-    a.status === b.status &&
-    a.quantity === b.quantity &&
-    JSON.stringify(a.contents) === JSON.stringify(b.contents)
-  );
-}
-
-function createLocalContentId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `local-${crypto.randomUUID()}`;
-  }
-  return `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
 
 interface ContentQuantityFieldProps {
   value: number;
@@ -290,6 +197,14 @@ function DiffPanel({ current, candidates, selectedIdx, onSelectIdx, onAccept, on
 // Main EditPage
 // ---------------------------------------------------------------------------
 export function EditPage() {
+  const isPhone = useIsPhone();
+  const { itemId } = useParams<{ itemId: string }>();
+  // Restoring from the recycle bin is part of the wide page only.
+  const restoring = Boolean((useLocation().state as { restoreOnSave?: boolean } | null)?.restoreOnSave);
+  return isPhone && !restoring && itemId ? <PhoneEditPage key={itemId} itemId={itemId} /> : <WideEditPage />;
+}
+
+function WideEditPage() {
   const { itemId } = useParams<{ itemId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -304,7 +219,7 @@ export function EditPage() {
     navigate(-1);
   }
 
-  const [part, setPart] = useState<PartDetail | null>(null);
+  const [part, setPart] = useState<ItemDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -333,7 +248,7 @@ export function EditPage() {
 
   // Image state
   const [images, setImages] = useState<DraftImage[]>([]);
-  const [initialImages, setInitialImages] = useState<PartImage[]>([]);
+  const [initialImages, setInitialImages] = useState<ItemImage[]>([]);
   const [initialImageSignature, setInitialImageSignature] = useState("");
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -427,7 +342,7 @@ export function EditPage() {
     setLoadError("");
     try {
       const [partData, locs, tagList] = await Promise.all([
-        apiRequest<PartDetail>(`/api/items/${id}${restoreOnSave ? "?include_deleted=true" : ""}`),
+        apiRequest<ItemDetail>(`/api/items/${id}${restoreOnSave ? "?include_deleted=true" : ""}`),
         apiRequest<LocationOption[]>("/api/locations"),
         listTags(),
       ]);
@@ -477,120 +392,16 @@ export function EditPage() {
         await apiRequest(`/api/items/${itemId}/restore`, { method: "POST" });
       }
 
-      if (hasFormDirtyChanges) {
-        const normalizedContents = form.contents.map((entry) => ({
-          name: entry.name.trim(),
-          quantity: Math.max(1, Number.isFinite(entry.quantity) ? entry.quantity : 1),
-          note: (entry.note || "").trim() || null,
-        }));
-        await apiRequest(`/api/items/${itemId}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            name: trimmedName,
-            description: form.description.trim() || null,
-            tag_ids: form.tag_ids,
-            location_id: form.location_id || null,
-            status: form.status,
-            quantity: form.quantity,
-            contents: normalizedContents,
-          }),
+      if (hasFormDirtyChanges) await saveItemForm(itemId, form);
+
+      if (hasImageDirtyChanges) {
+        await saveItemImages(itemId, images, initialImages, (left, saved) => {
+          setImages(left);
+          setInitialImages(saved);
         });
       }
 
-      if (hasImageDirtyChanges) {
-        // Apply pending rotations to persisted images
-        const rotatedPersistedImages = images.filter((img) => !img.is_local && img.rotation);
-        for (const img of rotatedPersistedImages) {
-          await apiRequest(`/api/images/${img.id}/rotate?direction=cw&degrees=${img.rotation}`, {
-            method: "POST",
-          });
-        }
-
-        // Apply pending rotations to local images (rotate the File blob)
-        const localImagesWithRotation = images.filter(
-          (img) => img.is_local && img.local_file && img.rotation
-        );
-        if (localImagesWithRotation.length > 0) {
-          const { rotateImage } = await import("../lib/rotateImage");
-          for (const img of localImagesWithRotation) {
-            let file = img.local_file!;
-            const steps = (img.rotation! / 90);
-            for (let s = 0; s < steps; s++) {
-              file = await rotateImage(file);
-            }
-            // Mutate the draft in-place for the upload step below
-            (img as DraftImage).local_file = file;
-          }
-        }
-
-        const removedImageIds = initialImages
-          .filter((img) => !images.some((current) => !current.is_local && current.id === img.id))
-          .map((img) => img.id);
-
-        const localImages = images.filter((img): img is DraftImage & { is_local: true; local_file: File } =>
-          img.is_local === true && !!img.local_file
-        );
-
-        const localIdToPersistedId = new Map<string, string>();
-
-        for (let index = 0; index < localImages.length; index += 5) {
-          const chunk = localImages.slice(index, index + 5);
-          const fd = new FormData();
-          chunk.forEach((img, chunkIdx) => {
-            fd.append("images", img.local_file, img.local_file.name || `photo${chunkIdx + 1}`);
-          });
-
-          const uploadResult = await apiRequest<{ images: PartImage[] }>(`/api/items/${itemId}/images`, {
-            method: "POST",
-            body: fd,
-          });
-
-          const uploaded = uploadResult.images ?? [];
-          chunk.forEach((img, chunkIdx) => {
-            const persisted = uploaded[chunkIdx];
-            if (persisted) {
-              localIdToPersistedId.set(img.id, persisted.id);
-            }
-          });
-        }
-
-        for (const imageId of removedImageIds) {
-          await apiRequest(`/api/images/${imageId}`, { method: "DELETE" });
-        }
-
-        const desiredPrimaryDraftId = images.find((img) => img.is_primary)?.id;
-        const desiredPrimaryId = desiredPrimaryDraftId
-          ? (localIdToPersistedId.get(desiredPrimaryDraftId) || desiredPrimaryDraftId)
-          : null;
-
-        let refreshedAfterImageOps = await apiRequest<PartDetail>(`/api/items/${itemId}`);
-
-        if (desiredPrimaryId) {
-          const currentPrimaryId = refreshedAfterImageOps.images.find((img) => img.is_primary)?.id;
-          const primaryExists = refreshedAfterImageOps.images.some((img) => img.id === desiredPrimaryId);
-          if (primaryExists && currentPrimaryId !== desiredPrimaryId) {
-            await apiRequest(`/api/images/${desiredPrimaryId}/set-primary`, { method: "POST" });
-            refreshedAfterImageOps = await apiRequest<PartDetail>(`/api/items/${itemId}`);
-          }
-        }
-
-        for (const url of localImageUrlsRef.current) {
-          URL.revokeObjectURL(url);
-        }
-        localImageUrlsRef.current.clear();
-
-        const refreshedForm = toEditForm(refreshedAfterImageOps);
-        setPart(refreshedAfterImageOps);
-        setImages(refreshedAfterImageOps.images);
-        setInitialImages(refreshedAfterImageOps.images);
-        setInitialImageSignature(imageStateSignature(refreshedAfterImageOps.images));
-        setForm(refreshedForm);
-        setInitialForm(refreshedForm);
-        navigateAfterEditExit();
-        return true;
-      }
-
-      const refreshed = await apiRequest<PartDetail>(`/api/items/${itemId}`);
+      const refreshed = await apiRequest<ItemDetail>(`/api/items/${itemId}`);
       const refreshedForm = toEditForm(refreshed);
       setPart(refreshed);
       setImages(refreshed.images);
@@ -696,27 +507,11 @@ export function EditPage() {
     setImageError("");
     try {
       const selectedFiles = Array.from(files).slice(0, 5);
+      const added = toDraftImages(selectedFiles);
+      added.forEach((image) => localImageUrlsRef.current.add(image.display_url));
       setImages((prev) => {
         const hasPrimary = prev.some((img) => img.is_primary);
-        const added: DraftImage[] = selectedFiles.map((file, idx) => {
-          const objectUrl = URL.createObjectURL(file);
-          localImageUrlsRef.current.add(objectUrl);
-          return {
-            id: `local-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`,
-            thumb_url: objectUrl,
-            display_url: objectUrl,
-            original_url: null,
-            is_primary: false,
-            is_local: true,
-            local_file: file,
-          };
-        });
-
-        if (!hasPrimary && added.length > 0) {
-          added[0].is_primary = true;
-        }
-
-        return [...prev, ...added];
+        return [...prev, ...added.map((image, index) => ({ ...image, is_primary: !hasPrimary && index === 0 }))];
       });
     } catch (err) {
       setImageError((err as Error).message || "Failed to add images.");
@@ -829,7 +624,7 @@ export function EditPage() {
   }
 
   function addContentRow() {
-    const localId = createLocalContentId();
+    const localId = newLocalId();
     const nextIndex = form.contents.length;
     setForm((current) => ({
       ...current,

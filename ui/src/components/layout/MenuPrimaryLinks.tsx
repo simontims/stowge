@@ -40,6 +40,7 @@ export function MenuPrimaryLinks({ filters, tags, collapsed = false, touch = fal
       <div className={clsx(collapsed ? "flex justify-center" : "px-2")}>
         <Link
           to="/add"
+          replace={touch} // the drawer has its own history entry
           title={collapsed ? "Add item" : undefined}
           aria-label={collapsed ? "Add item" : undefined}
           aria-current={addActive ? "page" : undefined}

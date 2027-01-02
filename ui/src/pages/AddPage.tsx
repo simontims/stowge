@@ -25,6 +25,7 @@ import { resizeImage } from "../lib/resizeImage";
 import { useNumericField } from "../hooks/useNumericField";
 import { useCurrentUser } from "../lib/UserContext";
 import { type AiHint, type LocationOption, type Tag } from "../lib/types";
+import { useIsPhone } from "../lib/phone";
 import { resolveHintId, validTagIds } from "../lib/tags";
 import { PhoneAddPage } from "./PhoneAddPage";
 import { TagPicker } from "../components/ui/TagPicker";
@@ -44,13 +45,8 @@ interface PartDraft {
 
 type ScanFlowMode = "input" | "review";
 
-/** Below this width the menu is a drawer, and adding uses the phone page. */
-const PHONE_WIDTH = 768;
-
 export function AddPage() {
-  // Chosen once: turning the phone sideways must not swap the page under an unfinished item.
-  const [isPhone] = useState(() => window.innerWidth < PHONE_WIDTH);
-  return isPhone ? <PhoneAddPage /> : <DesktopAddPage />;
+  return useIsPhone() ? <PhoneAddPage /> : <DesktopAddPage />;
 }
 
 function DesktopAddPage() {

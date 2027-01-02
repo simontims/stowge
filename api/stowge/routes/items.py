@@ -8,7 +8,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import exists as sql_exists
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer, load_only, selectinload
 
 from ..ai_hints import resolve_hint_context
@@ -17,6 +17,7 @@ from ..constraints import MIN_NAME_LENGTH, require_name
 from ..db import get_db
 from ..helpers.ai_providers import normalize_model_for_provider
 from ..helpers.events import parts_events_since, publish_inventory_change
+from ..helpers.item_search import apply_text_search, contents_matches
 from ..helpers.serializers import (contents_count_by_item_id, serialize_part_detail,
                                    serialize_part_list, tags_by_item_id)
 from ..images import b64_from_stored_paths, cleanup_asset_paths, find_stored_image
@@ -58,14 +59,6 @@ def set_item_tags(db: Session, part: Part, tag_ids: list[str]) -> None:
     db.expire(part, ["tag_links"])
     for tag_id in tag_ids:
         db.add(ItemTag(item_id=part.id, tag_id=tag_id))
-
-
-def item_has_tag_matching(term: str):
-    return sql_exists().where(
-        ItemTag.item_id == Part.id,
-        ItemTag.tag_id == Tag.id,
-        Tag.name.ilike(term),
-    )
 
 
 def apply_tag_filter(db: Session, query, tag_values: list[str] | None):
@@ -217,17 +210,7 @@ def list_parts(
         .filter(Part.is_deleted == 0)
     )
 
-    if q:
-        term = f"%{q.strip()}%"
-        query = query.filter(
-            or_(
-                Part.name.ilike(term),
-                Part.description.ilike(term),
-                item_has_tag_matching(term),
-                Location.name.ilike(term),
-                Part.status.ilike(term),
-            )
-        )
+    query = apply_text_search(query, q)
 
     query = apply_tag_filter(db, query, tag)
 
@@ -282,7 +265,11 @@ def list_parts(
         query = query.order_by(sort_col.desc() if descending else sort_col.asc())
 
     parts = query.options(*_list_row_options()).limit(200).all()
-    return _serialize_part_rows(db, parts)
+    rows = _serialize_part_rows(db, parts)
+    matches = contents_matches(db, [p.id for p in parts], q)
+    for row in rows:
+        row["contents_match"] = matches.get(row["id"])
+    return rows
 
 
 @router.get("/api/items/deleted")
@@ -293,17 +280,7 @@ def list_deleted_items(
 ):
     query = db.query(Part).outerjoin(Location, Part.location_id == Location.id).filter(Part.is_deleted == 1)
 
-    if q:
-        term = f"%{q.strip()}%"
-        query = query.filter(
-            or_(
-                Part.name.ilike(term),
-                Part.description.ilike(term),
-                item_has_tag_matching(term),
-                Location.name.ilike(term),
-                Part.status.ilike(term),
-            )
-        )
+    query = apply_text_search(query, q)
 
     parts = query.options(*_list_row_options()).order_by(Part.updated_at.desc()).limit(500).all()
     return _serialize_part_rows(db, parts)

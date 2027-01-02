@@ -88,7 +88,7 @@ def test_item_list_body_unchanged_by_loader_options(isolated_client, isolated_db
     assert [row["name"] for row in body] == sorted(row["name"] for row in body)
     row = body[3]
     assert set(row) == {"id", "name", "description", "tags", "location", "status", "quantity",
-                        "contents_count", "created_at", "thumb"}
+                        "contents_count", "contents_match", "created_at", "thumb"}
     assert row["thumb"].startswith("/api/images/img-3-0?variant=thumb&exp=")  # primary image chosen
     assert row["contents_count"] == 1
     assert [t["name"] for t in row["tags"]] == ["tag0", "tag1", "tag2"][: 3 % 4]

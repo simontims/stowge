@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { BottomSheet } from "./BottomSheet";
 import { TablerIcon } from "./TablerIcon";
 import { buildLocationDisplayLabel } from "../../lib/locationHierarchy";
-import { compareTagNames, createTag } from "../../lib/tags";
+import { UNTAGGED, compareTagNames, createTag } from "../../lib/tags";
 import type { AiHint, LocationOption, Tag } from "../../lib/types";
 
 /** With more entries than this, a sheet gets a search field (places) or an "Often used" part (tags). */
@@ -49,6 +49,79 @@ function SearchField({ label, value, onChange }: { label: string; value: string;
 
 const LIST = "min-h-0 flex-1 overflow-y-auto overscroll-contain";
 
+function TagName({ tag }: { tag: Tag }) {
+  return (
+    <span className="flex items-center gap-2">
+      {tag.icon && <TablerIcon name={tag.icon} size={18} color={tag.color} />}
+      <span className="min-w-0 break-words">{tag.name}</span>
+    </span>
+  );
+}
+
+function Section({ title, rows }: { title: string; rows: ReactNode[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <section aria-label={title}>
+      <h3 className="mt-3 mb-1 text-sm text-muted">{title}</h3>
+      {rows}
+    </section>
+  );
+}
+
+/** Tags with the text in their name, those that start with it first. */
+function findTags(sorted: Tag[], lower: string): Tag[] {
+  const starts = (tag: Tag) => Number(tag.name.toLowerCase().startsWith(lower));
+  return sorted.filter((tag) => tag.name.toLowerCase().includes(lower)).sort((a, b) => starts(b) - starts(a));
+}
+
+function oftenUsed(tags: Tag[]): Tag[] {
+  return tags.filter((tag) => tag.item_count > 0).sort((a, b) => b.item_count - a.item_count).slice(0, OFTEN_USED);
+}
+
+interface TagFilterSheetProps {
+  tags: Tag[];
+  /** A tag name, UNTAGGED, or "" for any. */
+  selected: string;
+  onSelect: (value: string) => void;
+  onClose: () => void;
+}
+
+/** Choose which tag the list shows. */
+export function TagFilterSheet({ tags, selected, onSelect, onClose }: TagFilterSheetProps) {
+  const [query, setQuery] = useState("");
+  const lower = query.trim().toLowerCase();
+  const long = tags.length > LONG_LIST;
+  const sorted = [...tags].sort(compareTagNames);
+  const often = long ? oftenUsed(tags) : [];
+  const matches = findTags(sorted, lower);
+  const row = (tag: Tag) => (
+    <OptionRow key={tag.id} selected={tag.name.toLowerCase() === selected.toLowerCase()} onClick={() => onSelect(tag.name)}>
+      <TagName tag={tag} />
+    </OptionRow>
+  );
+
+  return (
+    <BottomSheet title="Show tag" onClose={onClose} tall={long}>
+      {long && <SearchField label="Find a tag" value={query} onChange={setQuery} />}
+      <div className={LIST}>
+        {lower ? (
+          <>
+            {matches.map(row)}
+            {matches.length === 0 && <p className="py-4 text-sm text-muted">No tags match.</p>}
+          </>
+        ) : (
+          <>
+            <OptionRow selected={selected === ""} onClick={() => onSelect("")}>Any tag</OptionRow>
+            <OptionRow selected={selected === UNTAGGED} onClick={() => onSelect(UNTAGGED)}>Untagged</OptionRow>
+            <Section title="Often used" rows={often.map(row)} />
+            <Section title={long ? "All tags" : "Tags"} rows={sorted.filter((tag) => !often.includes(tag)).map(row)} />
+          </>
+        )}
+      </div>
+    </BottomSheet>
+  );
+}
+
 interface TagSheetProps {
   tags: Tag[];
   selectedIds: string[];
@@ -88,24 +161,14 @@ export function TagSheet({ tags, selectedIds, onChange, onCreated, onClose }: Ta
 
   const row = (tag: Tag) => (
     <OptionRow key={tag.id} selected={selectedIds.includes(tag.id)} onClick={() => toggle(tag.id)}>
-      <span className="flex items-center gap-2">
-        {tag.icon && <TablerIcon name={tag.icon} size={18} color={tag.color} />}
-        <span className="min-w-0 break-words">{tag.name}</span>
-      </span>
+      <TagName tag={tag} />
     </OptionRow>
   );
-  const section = (title: string, rows: Tag[]) =>
-    rows.length > 0 && (
-      <section aria-label={title}>
-        <h3 className="mt-3 mb-1 text-sm text-muted">{title}</h3>
-        {rows.map(row)}
-      </section>
-    );
+  const section = (title: string, rows: Tag[]) => <Section title={title} rows={rows.map(row)} />;
 
   let list: ReactNode;
   if (term) {
-    const starts = (tag: Tag) => Number(tag.name.toLowerCase().startsWith(lower));
-    const matches = sorted.filter((tag) => tag.name.toLowerCase().includes(lower)).sort((a, b) => starts(b) - starts(a));
+    const matches = findTags(sorted, lower);
     list = (
       <>
         {matches.map(row)}
@@ -125,10 +188,7 @@ export function TagSheet({ tags, selectedIds, onChange, onCreated, onClose }: Ta
   } else {
     const chosen = sorted.filter((tag) => chosenIds.includes(tag.id));
     const others = sorted.filter((tag) => !chosenIds.includes(tag.id));
-    const often =
-      tags.length > LONG_LIST
-        ? others.filter((tag) => tag.item_count > 0).sort((a, b) => b.item_count - a.item_count).slice(0, OFTEN_USED)
-        : [];
+    const often = tags.length > LONG_LIST ? oftenUsed(others) : [];
     list = (
       <>
         {section("Chosen", chosen)}

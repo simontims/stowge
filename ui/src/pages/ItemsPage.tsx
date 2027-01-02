@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useDebounce } from "../hooks/useDebounce";
 import { useLatestRequest } from "../hooks/useLatestRequest";
+import { useRememberTag } from "../hooks/useRememberTag";
 import { countLabel, emptyListMessage } from "../lib/listState";
 import { Package, Plus } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -11,9 +12,11 @@ import { DataTable, type Column } from "../components/ui/DataTable";
 import { ItemDetailPanel } from "../components/ui/ItemDetailPanel";
 import { TablePaneLayout } from "../components/ui/TablePaneLayout";
 import { solidActionButtonClasses } from "../components/ui/buttonStyles";
-import { RECONNECTED_EVENT, apiRequest } from "../lib/api";
+import { apiRequest } from "../lib/api";
 import { MIN_NAME_LENGTH, minimumLengthMessage } from "../lib/constraints";
-import { buildCenteredExcerpt, splitMatchSegments } from "../lib/itemSearch";
+import { useItemEvents } from "../lib/itemEvents";
+import { buildCenteredExcerpt, matchesAllWords } from "../lib/itemSearch";
+import { useIsPhone } from "../lib/phone";
 import { useBeforeUnload } from "../lib/useBeforeUnload";
 import { type ItemTag, type LocationOption, type Tag } from "../lib/types";
 import { UNTAGGED, listTags } from "../lib/tags";
@@ -21,13 +24,15 @@ import { usePinnedFilters } from "../lib/usePinnedFilters";
 import { buildShortcutFilterSearch, isShortcutFilterActive } from "../lib/shortcutFilters";
 import { ItemLocation, ItemStatus, NoImage } from "../components/ui/ItemFields";
 import { TagChips } from "../components/ui/TagChips";
+import { HighlightedText } from "../components/ui/HighlightedText";
+import { PhoneItemsPage } from "./PhoneItemsPage";
 import { imageStateSignature } from "../lib/format";
 
 const MOBILE_BREAKPOINT = 1024; // lg breakpoint
 const DELETE_TOAST_TIMEOUT_MS = 5000;
 const ITEMS_SSE_DEBOUNCE_MS = 250;
 
-interface Part {
+export interface Part {
   id: string;
   name: string;
   description: string | null;
@@ -36,6 +41,8 @@ interface Part {
   status: string;
   quantity: number;
   contents_count?: number;
+  /** The contents entry that a search found, if any. */
+  contents_match?: string | null;
   created_at: string;
   thumb: string | null;
   actions?: never;
@@ -108,39 +115,19 @@ function isSameForm(a: PartEditForm, b: PartEditForm): boolean {
 
 type ItemSortKey = "name" | "tags" | "location" | "status";
 
-function renderHighlightedText(value: string, query: string, keyPrefix: string): ReactNode {
-  const segments = splitMatchSegments(value, query);
-  return (
-    <>
-      {segments.map((segment, index) =>
-        segment.matched ? (
-          <mark
-            key={`${keyPrefix}-${index}`}
-            className="rounded-sm bg-warning-300/15 px-0.5 text-warning-100"
-          >
-            {segment.text}
-          </mark>
-        ) : (
-          <span key={`${keyPrefix}-${index}`}>{segment.text}</span>
-        )
-      )}
-    </>
-  );
-}
-
 function renderItemNameContent(
   row: Part,
   query: string,
   excerptLength: number,
-  keyPrefix: string,
   showContentsBadge: boolean = false,
 ): ReactNode {
-  const descriptionExcerpt = buildCenteredExcerpt(row.description, query, excerptLength);
+  const excerpt = buildCenteredExcerpt(row.description, query, excerptLength)
+    ?? (row.contents_match ? `Contains: ${row.contents_match}` : null);
   const contentsCount = row.contents_count || 0;
   const nameLine = (
     <div className="flex items-center gap-1.5 min-w-0">
       <span className="break-words font-medium text-body min-w-0">
-        {renderHighlightedText(row.name, query, `${keyPrefix}-name`)}
+        <HighlightedText text={row.name} query={query} />
       </span>
       {showContentsBadge && contentsCount > 0 ? (
         <span
@@ -154,7 +141,7 @@ function renderItemNameContent(
     </div>
   );
 
-  if (!descriptionExcerpt) {
+  if (!excerpt) {
     return (
       <div className="flex min-h-[2.5rem] items-center">
         {nameLine}
@@ -165,11 +152,9 @@ function renderItemNameContent(
   return (
     <div className="min-w-0 space-y-1">
       {nameLine}
-      {descriptionExcerpt ? (
-        <div className="break-words text-xs leading-5 text-subtle">
-          {renderHighlightedText(descriptionExcerpt, query, `${keyPrefix}-description`)}
-        </div>
-      ) : null}
+      <div className="break-words text-xs leading-5 text-subtle">
+        <HighlightedText text={excerpt} query={query} />
+      </div>
     </div>
   );
 }
@@ -187,10 +172,7 @@ function tagNames(part: Pick<Part, "tags">): string[] {
 }
 
 function matchesActiveSearch(part: Part, q?: string): boolean {
-  const term = (q || "").trim().toLowerCase();
-  if (!term) return true;
-  return [part.name, part.description || "", tagNames(part).join(" "), part.location || "", part.status]
-    .some((value) => value.toLowerCase().includes(term));
+  return matchesAllWords([part.name, part.description, tagNames(part).join(" "), part.location, part.status], q ?? "");
 }
 
 function compareParts(a: Part, b: Part, sortKey?: ItemSortKey, sortDir?: "asc" | "desc"): number {
@@ -232,6 +214,11 @@ function itemsQueryKey(params: {
 }
 
 export function ItemsPage() {
+  return useIsPhone() ? <PhoneItemsPage /> : <WideItemsPage />;
+}
+
+/** Tablets and computers: a list with the item beside it (or over it, below 1024px). */
+function WideItemsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -311,25 +298,8 @@ export function ItemsPage() {
     [tagFilter, tagOptions]
   );
 
-  // Debounced tag filter — reduces write traffic on PATCH /api/me
-  const debouncedTagFilter = useDebounce(tagFilter, 300);
-
-  const tagFilterSavedRef = useRef<string | null>(null);
+  useRememberTag(tagFilter);
   selectedPartIdRef.current = selectedPartId;
-
-  useEffect(() => {
-    if (tagFilterSavedRef.current === null) {
-      tagFilterSavedRef.current = debouncedTagFilter;
-      return;
-    }
-    if (debouncedTagFilter === tagFilterSavedRef.current) return;
-    tagFilterSavedRef.current = debouncedTagFilter;
-    const debouncedIsUntagged = debouncedTagFilter === UNTAGGED;
-    void apiRequest("/api/me", {
-      method: "PATCH",
-      body: JSON.stringify({ last_open_tag: debouncedIsUntagged ? null : (debouncedTagFilter || null) }),
-    }).catch(() => {});
-  }, [debouncedTagFilter]);
 
   function changeTagFilter(value: string) {
     setSearchParams(
@@ -432,79 +402,53 @@ export function ItemsPage() {
     navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
   }, [location.pathname, location.search, location.state, navigate]);
 
-  useEffect(() => {
-    let source: EventSource;
+  function onItemsChanged(event: Event) {
+    if (skipNextItemsChangedRef.current > 0) {
+      skipNextItemsChangedRef.current -= 1;
+      return;
+    }
 
-    const onItemsChanged = (event: Event) => {
-      if (skipNextItemsChangedRef.current > 0) {
-        skipNextItemsChangedRef.current -= 1;
-        return;
+    let payload: ItemsChangedEventPayload | null = null;
+    const message = event as MessageEvent;
+    if (typeof message.data === "string" && message.data.trim()) {
+      try {
+        payload = JSON.parse(message.data) as ItemsChangedEventPayload;
+      } catch {
+        payload = null;
       }
+    }
 
-      let payload: ItemsChangedEventPayload | null = null;
-      const message = event as MessageEvent;
-      if (typeof message.data === "string" && message.data.trim()) {
-        try {
-          payload = JSON.parse(message.data) as ItemsChangedEventPayload;
-        } catch {
-          payload = null;
-        }
+    const action = (payload?.action || "").toLowerCase();
+    const itemId = String(payload?.item_id || payload?.part_id || "").trim();
+
+    if (action === "deleted" && itemId) {
+      setParts((current) => current.filter((part) => part.id !== itemId));
+      setSelectedPartId((current) => (current === itemId ? null : current));
+      setSelectedPart((current) => (current?.id === itemId ? null : current));
+      if (selectedPartIdRef.current === itemId) {
+        setDetailLoading(false);
+        setDetailError("This item was deleted in another session.");
       }
+      return;
+    }
 
-      const action = (payload?.action || "").toLowerCase();
-      const itemId = String(payload?.item_id || payload?.part_id || "").trim();
-
-      if (action === "deleted" && itemId) {
-        setParts((current) => current.filter((part) => part.id !== itemId));
-        setSelectedPartId((current) => (current === itemId ? null : current));
-        setSelectedPart((current) => (current?.id === itemId ? null : current));
-        if (selectedPartIdRef.current === itemId) {
-          setDetailLoading(false);
-          setDetailError("This item was deleted in another session.");
-        }
-        return;
-      }
-
-      if (sseReloadTimerRef.current !== null) {
-        window.clearTimeout(sseReloadTimerRef.current);
-      }
-      sseReloadTimerRef.current = window.setTimeout(() => {
-        sseReloadTimerRef.current = null;
-        void loadParts({ ...loadParamsRef.current, background: true });
-      }, ITEMS_SSE_DEBOUNCE_MS);
-    };
-
-    const connect = () => {
-      source = new EventSource("/api/events/items");
-      source.addEventListener("items_changed", onItemsChanged);
-      source.onerror = () => {
-        // Keep page usable if stream is unavailable; manual refresh still works.
-      };
-    };
-
-    const disconnect = () => {
-      source.removeEventListener("items_changed", onItemsChanged);
-      source.close();
-    };
-
-    // The browser gives up on a stream that was refused (signed out, server restarting), and changes
-    // made meanwhile were missed. An open item is left alone: it may have unsaved edits.
-    const onReconnected = () => {
-      disconnect();
-      connect();
+    if (sseReloadTimerRef.current !== null) {
+      window.clearTimeout(sseReloadTimerRef.current);
+    }
+    sseReloadTimerRef.current = window.setTimeout(() => {
+      sseReloadTimerRef.current = null;
       void loadParts({ ...loadParamsRef.current, background: true });
-    };
+    }, ITEMS_SSE_DEBOUNCE_MS);
+  }
 
-    connect();
-    window.addEventListener(RECONNECTED_EVENT, onReconnected);
+  useItemEvents({
+    onChanged: onItemsChanged,
+    // An open item is left alone: it may have unsaved edits.
+    onReconnected: () => void loadParts({ ...loadParamsRef.current, background: true }),
+  });
 
-    return () => {
-      window.removeEventListener(RECONNECTED_EVENT, onReconnected);
-      if (sseReloadTimerRef.current !== null) {
-        window.clearTimeout(sseReloadTimerRef.current);
-      }
-      disconnect();
-    };
+  useEffect(() => () => {
+    if (sseReloadTimerRef.current !== null) window.clearTimeout(sseReloadTimerRef.current);
   }, []);
 
   async function loadParts(params?: {
@@ -965,7 +909,7 @@ export function ItemsPage() {
         key: "name",
         header: "Name",
         sortable: true,
-                render: (row) => renderItemNameContent(row, activeResultQuery, desktopDescriptionExcerptLength, `desktop-${row.id}`, true),
+                render: (row) => renderItemNameContent(row, activeResultQuery, desktopDescriptionExcerptLength, true),
       },
       {
         key: "tags",
@@ -1144,7 +1088,7 @@ export function ItemsPage() {
                                     <div className="min-w-0 flex-1">
                                       <div className="min-w-0">
                                         <div className="text-sm font-semibold text-heading">
-                                          {renderItemNameContent(row, activeResultQuery, mobileDescriptionExcerptLength, `mobile-${row.id}`, true)}
+                                          {renderItemNameContent(row, activeResultQuery, mobileDescriptionExcerptLength, true)}
                                         </div>
                                       </div>
                                       <TagChips tags={row.tags} hideEmpty small />

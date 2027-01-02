@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { Compass, Menu, Sparkles, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { setTheme } from "../../lib/theme";
@@ -10,9 +10,11 @@ import { START_WELCOME_TOUR_EVENT } from "../../lib/onboarding";
 interface TopbarProps {
   onMenuClick: () => void;
   onLogout: () => void;
+  /** Receives the empty middle of the bar, where a phone page can put its title. */
+  slotRef?: Ref<HTMLDivElement>;
 }
 
-export function Topbar({ onMenuClick, onLogout }: TopbarProps) {
+export function Topbar({ onMenuClick, onLogout, slotRef }: TopbarProps) {
   const currentUser = useCurrentUser();
   const navigate = useNavigate();
   const hasUnseenNotes = (currentUser.whats_new?.unseen.length ?? 0) > 0;
@@ -93,13 +95,13 @@ export function Topbar({ onMenuClick, onLogout }: TopbarProps) {
         {/* Mobile menu button — visible only on small screens */}
         <button
           onClick={onMenuClick}
-          className="md:hidden p-1.5 rounded-md text-muted hover:text-heading hover:bg-surface-2 transition-colors"
+          className="md:hidden -ml-2.5 -mr-1.5 grid size-11 shrink-0 place-items-center rounded-md text-muted hover:text-heading hover:bg-surface-2 transition-colors"
           aria-label="Open navigation menu"
         >
-          <Menu size={18} />
+          <Menu size={20} />
         </button>
 
-        <div className="flex-1" />
+        <div ref={slotRef} className="flex min-w-0 flex-1 items-center" />
 
         <div className="relative shrink-0" ref={menuRef}>
           <button
