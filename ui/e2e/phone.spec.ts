@@ -128,6 +128,16 @@ test("an edit with photos is saved, and Back asks before it drops changes", asyn
   const item = (await getItem(request, id)) as unknown as { name: string; images: { is_primary: boolean }[] };
   expect(item.name).toBe(`${name} two`);
   expect(item.images.map((image) => image.is_primary).sort()).toEqual([false, true]);
+  for (const action of ["Rotate", "Make main"]) { // a photo change alone
+    await page.getByRole("link", { name: "Edit" }).tap();
+    await page.getByRole("button", { name: "Open photo 2" }).tap();
+    await viewer.getByRole("button", { name: action }).tap();
+    await page.goBack();
+    await expect(viewer).toHaveCount(0);
+    await page.goBack();
+    await page.getByRole("button", { name: "Discard changes" }).tap();
+    await expect(page.getByRole("heading", { name: `${name} two` })).toBeVisible();
+  }
   await page.getByRole("link", { name: "Edit" }).tap();
   await field.fill("Not this");
   await page.goBack();

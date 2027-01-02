@@ -329,7 +329,7 @@ describe("phone edit page", () => {
     const mock = api();
     await openEdit();
     await back();
-    expect(url()).toBe("/items/i1");
+    await waitFor(() => expect(url()).toBe("/items/i1"));
     for (const name of ["Cancel", "Save"]) {
       await userEvent.click(await screen.findByRole("link", { name: "Edit" }));
       await screen.findByLabelText("Name");
@@ -381,6 +381,37 @@ describe("phone edit page", () => {
     await waitFor(() => expect(url()).toBe("/items/i1"));
     expect(window.history.state.idx).toBe(1);
     expect(mock.find("PATCH", "/api/items/i1")).toHaveLength(0);
+  });
+
+  it.each(["Rotate", "Make main", "Remove"])("Back asks after only a photo change: %s", async (action) => {
+    const mock = api();
+    await openEdit();
+    await waitFor(() => expect(window.history.state.usr).toEqual({ guard: true }));
+    const entry = window.history.state.key;
+    await click("Open photo 2");
+    await click(action);
+    await click("Close photo");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Photo" })).toBeNull());
+    // No new entry after closing the photo: Chrome's Back button would skip the page.
+    expect(window.history.state.key).toBe(entry);
+    window.history.back();
+    await screen.findByRole("dialog", { name: "Save your changes?" });
+    await waitFor(() => expect(window.history.state.key).toBe(entry));
+    await click("Discard changes");
+    await waitFor(() => expect(url()).toBe("/items/i1"));
+    expect(window.history.state.idx).toBe(1);
+    expect(mock.calls.filter((call) => call.method !== "GET" && call.path.includes("/images/"))).toEqual([]);
+  });
+
+  it("leaves for the item when the app was opened on the edit page", async () => {
+    api();
+    window.history.pushState({ idx: 0, key: "only" }, "", "/items/i1/edit");
+    render(<App />);
+    await screen.findByLabelText("Name");
+    await waitFor(() => expect(window.history.state.idx).toBe(1));
+    await click("Cancel");
+    await waitFor(() => expect(url()).toBe("/items/i1"));
+    expect(window.history.state.idx).toBe(0);
   });
 
   it("Back with changes that were undone by hand does not ask", async () => {

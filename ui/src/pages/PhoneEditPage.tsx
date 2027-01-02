@@ -22,8 +22,8 @@ import { useBeforeUnload } from "../lib/useBeforeUnload";
 
 /** What is open, kept in the browser history so that Back closes one thing at a time. */
 interface EditView {
-  /** An extra entry of this page while it has unsaved changes. Back leaves that entry first, so the page
-   *  is still here to ask. */
+  /** An extra entry of this page. Back leaves that entry first, so the page is still here to ask about
+   *  unsaved changes. */
   guard?: boolean;
   sheet?: "location" | "tags";
   photo?: number;
@@ -104,26 +104,29 @@ export function PhoneEditPage({ itemId }: { itemId: string }) {
 
   const somethingOpen = view.sheet !== undefined || view.photo !== undefined || view.entry !== undefined;
   const guarded = useRef(false);
+  const leaving = useRef(false);
   useEffect(() => {
     if (!loaded || somethingOpen) return;
     if (view.guard) {
       guarded.current = true;
-    } else if (guarded.current) {
-      // Back was pressed on the guard entry.
-      if (!dirty) {
-        leave(`/items/${itemId}`);
-        return;
-      }
+    } else if (!guarded.current) {
+      // Before the first change, not after it: Chrome's Back button skips the page when it gets a new entry
+      // after a Back (closing a photo or a sheet) and before the next tap.
+      open({ guard: true });
+    } else if (dirty && !leaving.current) {
+      // Back was pressed on the guard entry. Return to it: a new one could be skipped.
       if (!saving) setAsking(true);
-      open({ guard: true });
-    } else if (dirty) {
-      open({ guard: true });
+      navigate(1);
+    } else {
+      leave(`/items/${itemId}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, dirty, location.key]);
+  }, [loaded, location.key]);
 
   function exit() {
-    leave(`/items/${itemId}`, view.guard ? 2 : 1);
+    leaving.current = true;
+    if (view.guard) goBack(); // the effect above goes on from there
+    else leave(`/items/${itemId}`);
   }
 
   function requestExit() {
